@@ -1,0 +1,45 @@
+// Corpo: tendenza, misure e analisi da foto. Le immagini restano in IndexedDB; si sincronizzano solo i numeri.
+import {app,$,put,rows,render,toast,today,remove} from './app.mjs';
+import * as db from '../store/local.mjs';
+import {series} from '../engine/body.mjs';
+import {analyseSilhouette,combine,photoFactor,photoConflict,compare,suggestions} from '../engine/photo.mjs';
+import {MUSCLES} from '../engine/exercises.mjs';
+import {monday,round} from '../engine/util.mjs';
+import {photoPose} from '../vision/pose.mjs';
+import {h,it,signed,dayName,lineChart} from './kit.mjs';
+let job=null; // {front:{blob,preview,result},side:{…}}
+const urls=[];
+export function view(b){
+ if(b.strat.safety.noBody)return '<header class="top"><p>Corpo</p><h1>Contano i progressi in palestra</h1></header><p class="lead">'+h(b.strat.safety.notes.find(n=>/foto|18/.test(n))||'')+'</p>';
+ const A=b.body,m=rows('measures'),w=series(m,'weight').slice(-60),v=series(m,'waist').slice(-30),ph=rows('photos').sort((a,c)=>a.id.localeCompare(c.id)),last=ph.at(-1),prev=ph.at(-2),p=A.propose;
+ return '<header class="top"><p>Andamento</p><h1>'+h(A.title)+'</h1></header><p class="lead">'+h(A.text)+(A.status==='dati'?' Finora '+(A.weight.samples===1?'una pesata':A.weight.samples+' pesate in '+A.weight.span+' giorni')+'.':'')+'</p>'+
+ '<dl class="figures"><div><dt>Peso a settimana</dt><dd>'+(A.weight.pct==null?'–':signed(A.weight.pct,2)+'%')+'</dd></div><div><dt>Vita a settimana</dt><dd>'+(A.waist.perWeek==null?'–':signed(A.waist.perWeek)+' cm')+'</dd></div><div><dt>Forza, 6 settimane</dt><dd>'+(A.strength==null?'–':signed(A.strength)+'%')+'</dd></div></dl>'+
+ (p?'<section class="block notice"><h2>Proposta: '+signed(p.kcal,0)+' kcal al giorno</h2><p>'+h(p.why)+'</p><div class="row"><button class="btn" data-act="kcal" data-value="'+p.kcal+'">Applica</button><button class="btn ghost" data-act="kcal" data-value="0">Non ora</button></div></section>':A.locked?'<p class="quiet">Ultima decisione sulle calorie: '+dayName(A.lastChange,{day:'numeric',month:'long'})+'. Servono due settimane per vederne l’effetto.</p>':'')+
+ '<section class="block"><h2>Foto allo specchio</h2>'+(job?jobView():'<p>Una foto di fronte e una di lato, corpo intero, abiti aderenti, braccia staccate dal busto. Telefono all’altezza dell’ombelico, sempre alla stessa distanza: è la ripetibilità che rende utile il confronto.</p><button class="btn" data-act="photo-new">Nuova analisi</button><p class="quiet">Le foto non lasciano questo telefono. Ogni 4 settimane basta.</p>')+
+ (last&&!job?'<div class="shots">'+[prev,last].filter(Boolean).map(x=>'<figure><img data-photo="'+x.id+'" alt="Foto del '+dayName(x.date)+'"><figcaption>'+dayName(x.date,{day:'numeric',month:'short',year:'numeric'})+'</figcaption></figure>').join('')+'</div>'+photoTable(prev,last)+suggestions(last.m).map(s=>'<p class="why">'+h(s.text)+(b.p.priority.length?'':' Puoi impostare la priorità dal profilo: '+s.muscles.map(x=>MUSCLES[x].toLowerCase()).join(', ')+'.')+'</p>').join('')+'<button class="btn ghost" data-act="photo-del" data-value="'+last.id+'">Elimina l’ultima foto</button>':'')+'</section>'+
+ '<section class="block"><h2>Peso</h2>'+lineChart(w,{unit:'kg',label:'Peso',trend:A.weight.ready?A.weight:null})+'</section><section class="block"><h2>Vita</h2>'+lineChart(v,{unit:'cm',label:'Vita',trend:A.waist.ready?A.waist:null})+'</section>'+
+ '<section class="block"><h2>Aggiungi misure</h2><form data-form="measure" class="grid">'+[['weight','Peso','kg'],['waist','Vita','cm'],['hips','Fianchi','cm'],['neck','Collo','cm'],['chest','Torace','cm'],['arm','Braccio','cm'],['thigh','Coscia','cm']].map(([k,l,u])=>'<label>'+l+'<span class="unit"><input name="'+k+'" inputmode="decimal" autocomplete="off"><i>'+u+'</i></span></label>').join('')+'<button class="btn">Salva</button></form>'+(b.navy?'<p>Grasso corporeo stimato dalle circonferenze: <b>tra '+it(b.navy.low,0)+' e '+it(b.navy.high,0)+'%</b>. L’errore tipico è di circa 3,5 punti: guarda la direzione, non il numero.</p>':'<p class="quiet">Con vita e collo'+(b.p.sex==='f'?' e fianchi':'')+' il motore stima il grasso corporeo e calibra meglio proteine e calorie.</p>')+'</section>';
+}
+function photoTable(a,b){if(!a){const L={waist:['Vita','cm'],hips:['Fianchi','cm'],waistWidth:['Vita, larghezza','cm'],armL:['Braccio sinistro, larghezza','cm'],armR:['Braccio destro, larghezza','cm'],thighL:['Coscia sinistra, larghezza','cm'],thighR:['Coscia destra, larghezza','cm'],taper:['Rapporto spalle/vita','']};return '<ul class="lines">'+Object.entries(L).filter(([k])=>b.m[k]!=null).map(([k,[l,u]])=>'<li><span>'+l+'</span><b>'+it(b.m[k],k==='taper'?2:1)+' '+u+'</b></li>').join('')+'</ul><p class="quiet">'+(b.factor!==1?'Vita corretta con il tuo metro da sarta.':'Se misuri la vita col metro nella stessa settimana, la foto si calibra su di te.')+'</p>';}
+ const c=compare(a.m,b.m);return '<ul class="lines">'+c.map(x=>'<li class="'+(x.real?'real':'')+'"><span>'+x.label+'</span><b>'+it(x.to,x.key==='taper'?2:1)+' <em>'+(x.real?signed(x.diff,x.key==='taper'?2:1):'invariata')+'</em></b></li>').join('')+'</ul><p class="quiet">“Invariata” vuol dire che la differenza è più piccola dell’errore di misura.</p>';}
+const SIDES={front:['Di fronte','Braccia staccate dal busto, piedi alla larghezza delle spalle.'],side:['Di lato','Gira di 90°, busto dritto, pancia rilassata, braccia tese in avanti. Senza maglia o con abiti aderenti.']};
+function jobView(){return '<div class="shots">'+Object.entries(SIDES).map(([k,[l,t]])=>{const s=job[k];return '<div class="shot"><h3>'+l+'</h3>'+(s?.preview?'<img src="'+s.preview+'" alt="Sagoma riconosciuta, '+l.toLowerCase()+'">':'<p class="quiet">'+t+'</p>')+(s?.busy?'<p>Analizzo…</p>':s?.result?(s.result.ok?'<p class="ok">✓ Misurata</p>':'')+s.result.issues.map(i=>'<p class="why">'+h(i)+'</p>').join(''):'')+'<label class="btn ghost file">'+(s?.preview?'Cambia foto':'Scegli o scatta')+'<input type="file" accept="image/*" data-file="'+k+'"></label></div>';}).join('')+'</div><div class="row"><button class="btn" data-act="photo-save"'+(job.front?.result?.ok?'':' disabled')+'>Salva l’analisi</button><button class="btn ghost" data-act="photo-cancel">Annulla</button></div>'+(job.front?.result?.ok&&!job.side?.result?.ok?'<p class="quiet">Senza la foto di lato ho solo le larghezze, non la circonferenza.</p>':'');}
+async function load(kind,file){
+ job||={};job[kind]={busy:true};render();
+ try{const bmp=await createImageBitmap(file,{imageOrientation:'from-image'}),k=Math.min(1,1000/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  const pose=await photoPose(c);if(!job)return;
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.86));if(!pose){job[kind]={result:{ok:false,issues:['Non riconosco una persona intera in questa foto.']}};render();return;}
+  const result=analyseSilhouette({...pose,heightCm:rows('profile')[0].height,view:kind==='front'?'fronte':'lato'});
+  const x=c.getContext('2d'),img=x.getImageData(0,0,c.width,c.height),sx=pose.width/c.width,sy=pose.height/c.height;for(let y=0;y<c.height;y++)for(let q=0;q<c.width;q++)if(pose.mask[Math.floor(y*sy)*pose.width+Math.floor(q*sx)]<=.5){const i=(y*c.width+q)*4;img.data[i]=img.data[i]*.2+13;img.data[i+1]=img.data[i+1]*.2+19;img.data[i+2]=img.data[i+2]*.2+26;}x.putImageData(img,0,0);
+  job[kind]={blob,result,preview:c.toDataURL('image/jpeg',.8)};
+ }catch(e){if(job)job[kind]=null;render();throw e;}
+ render();
+}
+export const files={front:f=>load('front',f),side:f=>load('side',f)};
+export const actions={
+ 'photo-new':()=>{job={};render();},'photo-cancel':()=>{job=null;render();},
+ 'photo-save':async()=>{const {factor}=photoFactor(rows('photos'),rows('measures')),m=combine(job.front.result,job.side?.result,factor),clash=photoConflict(m,rows('measures'),today()),id='photo-'+new Date().toISOString().slice(0,19);await db.putPhoto(id,job.front.blob);if(clash)for(const k of ['waist','waistWidth','waistDepth','hips','taper'])delete m[k];if(job.side?.blob)await db.putPhoto(id+'-lato',job.side.blob);put('photos',{id,date:today(),m,factor,side:!!job.side?.result?.ok});job=null;toast(clash?'Foto salvata senza la vita: non coincide col metro. Riprova con abiti aderenti.':'Analisi salvata.');render();},
+ 'photo-del':async v=>{if(!confirm('Eliminare questa foto e le sue misure?'))return;await db.delPhoto(v);await db.delPhoto(v+'-lato');remove('photos',v);render();},
+ kcal:v=>{const k=Number(v);put('decisions',{id:'kcal-'+today(),date:today(),kind:'kcal',kcal:k,week:monday(today())});toast(k?'Calorie aggiornate.':'Ne riparliamo tra due settimane.');render();}
+};
+export function after(){while(urls.length)URL.revokeObjectURL(urls.pop());document.querySelectorAll('[data-photo]').forEach(async i=>{const b=await db.getPhoto(i.dataset.photo);if(b){const u=URL.createObjectURL(b);urls.push(u);i.src=u;}else i.replaceWith(Object.assign(document.createElement('p'),{className:'quiet',textContent:'Foto su un altro dispositivo'}));});}

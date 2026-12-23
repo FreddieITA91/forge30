@@ -1,0 +1,10 @@
+const VERSION='forge30-0.2.0',HEAVY='forge30-vision-1';
+const SHELL=['./','index.html','manifest.webmanifest','icons/icon.svg','ui/style.css','ui/app.mjs','ui/kit.mjs','ui/muscle-map.mjs','ui/live.mjs','ui/body-view.mjs','ui/setup.mjs','ui/offline.mjs','icons/icon-192.png','vision/pose.mjs','engine/util.mjs','engine/science.mjs','engine/exercises.mjs','engine/profile.mjs','engine/planner.mjs','engine/progression.mjs','engine/recovery.mjs','engine/review.mjs','engine/rep-coach.mjs','engine/body.mjs','engine/photo.mjs','store/schema.mjs','store/github.mjs','store/local.mjs','store/import-cut30.mjs','fonts/barlow-condensed-latin-600-normal.woff2','fonts/barlow-condensed-latin-700-normal.woff2','fonts/barlow-latin-400-normal.woff2','fonts/barlow-latin-500-normal.woff2','fonts/barlow-latin-600-normal.woff2'];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()));});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==VERSION&&x!==HEAVY).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET')return;
+ // Modelli e immagini degli esercizi: scaricati una volta, poi sempre dal telefono.
+ if(u.origin===location.origin&&u.pathname.includes('/vendor/')||u.hostname==='raw.githubusercontent.com'){e.respondWith(caches.open(HEAVY).then(async c=>await c.match(e.request,{ignoreVary:true})||fetch(e.request).then(r=>{if(r.ok||r.type==='opaque')c.put(e.request,r.clone());return r;})));return;}
+ if(u.origin!==location.origin)return;
+ // Prima il telefono, poi la rete: in palestra con segnale debole l'app si apre subito. Gli aggiornamenti arrivano tutti insieme con una nuova VERSION.
+ e.respondWith(caches.open(VERSION).then(async c=>await c.match(e.request,{ignoreSearch:true,ignoreVary:true})||fetch(e.request).catch(()=>e.request.mode==='navigate'?c.match('./'):Response.error())));});

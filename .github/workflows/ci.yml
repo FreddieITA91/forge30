@@ -1,0 +1,32 @@
+name: Test e pubblicazione
+on:
+  push: {branches: [main]}
+  pull_request:
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: for f in engine/*.mjs store/*.mjs ui/*.mjs vision/*.mjs sw.js; do node --check "$f"; done
+      - run: node --test 'tests/*.test.mjs'
+      - name: Ogni file della cache offline esiste
+        run: node -e "const s=require('fs').readFileSync('sw.js','utf8'),l=eval(s.match(/SHELL=(\[.*?\])/s)[1]);for(const f of l)if(f!=='./'&&!require('fs').existsSync(f))throw Error(f)"
+  pages:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions: {pages: write, id-token: write}
+    environment: {name: github-pages, url: '${{ steps.d.outputs.page_url }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Versione unica a ogni pubblicazione, così il telefono si aggiorna
+        run: sed -i "s/^const VERSION='forge30-[^']*'/const VERSION='forge30-${GITHUB_SHA::10}'/" sw.js && head -1 sw.js && grep -q "${GITHUB_SHA::10}" sw.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: .}
+      - id: d
+        uses: actions/deploy-pages@v4
