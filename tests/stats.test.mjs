@@ -1,0 +1,13 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {tonnage,weekly,streak,records,plates,calendar,exercises} from '../engine/stats.mjs';
+import {EXERCISES} from '../engine/exercises.mjs';
+const bar=EXERCISES.find(e=>e.unit==='kg totale'&&!e.uni),two=EXERCISES.find(e=>e.unit==='kg per mano'&&!e.uni),bw=EXERCISES.find(e=>e.bw),mac=EXERCISES.find(e=>e.unit==='kg macchina'&&!e.uni);
+const s=(ex,date,kg,reps,o={})=>({id:ex.id+date+kg+reps,ex:ex.id,date,kg,reps,rir:2,n:1,...o});
+test('tonnellaggio: due manubri contano entrambi, il corpo libero no',()=>{assert.equal(tonnage(s(bar,'2026-12-21',100,5)),500);assert.equal(tonnage(s(two,'2026-12-21',20,10)),400);assert.equal(tonnage(s(bw,'2026-12-21',0,12)),0);});
+test('settimane di fila: quella in corso non interrompe la serie',()=>{const d=['2026-12-07','2026-12-09','2026-12-14','2026-12-17'].map(x=>s(bar,x,100,5));assert.equal(streak(d,'2026-12-23'),2);assert.equal(streak(d,'2026-12-30'),0);});
+test('chili a settimana nella settimana giusta',()=>{const w=weekly([s(bar,'2026-12-14',100,5),s(bar,'2026-12-22',100,6)],'2026-12-23',3);assert.deepEqual(w.map(x=>x.kg),[0,500,600]);assert.equal(w[2].sessions,1);});
+test('record: la prima volta è la base, le palestre non si mescolano',()=>{assert.equal(records([s(bar,'2026-12-01',100,5)]).length,0);const r=records([s(bar,'2026-12-01',100,5),s(bar,'2026-12-08',105,5),s(bar,'2026-12-15',100,5)]);assert.equal(r.length,1);assert.equal(r[0].kg,105);
+ assert.equal(records([s(mac,'2026-12-01',50,10,{gym:'A'}),s(mac,'2026-12-08',80,10,{gym:'B'})]).length,0);});
+test('serie eliminate ignorate ovunque',()=>{const x=[s(bar,'2026-12-21',100,5,{deleted:true})];assert.equal(weekly(x,'2026-12-23',1)[0].kg,0);assert.equal(exercises(x).length,0);});
+test('dischi per lato',()=>{assert.deepEqual(plates(82.5),{out:[20,10,1.25],rest:0});assert.deepEqual(plates(20),{out:[],rest:0});assert.equal(plates(15),null);assert.equal(plates(61).rest,.5);});
+test('calendario: 12 settimane da lunedì, il futuro è segnato',()=>{const c=calendar([s(bar,'2026-12-21',1,1)],'2026-12-23');assert.equal(c.length,84);assert.equal(c.at(-7).date,'2026-12-21');assert.equal(c.at(-7).sets,1);assert.ok(c.at(-1).future);});

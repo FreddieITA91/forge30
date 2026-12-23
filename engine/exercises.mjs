@@ -48,6 +48,7 @@ export const EXERCISES=[
  X('deadbug','Dead bug','core','core',{core:1},[],[8,12],'isolamento',{unit:'corpo libero',bw:true,step:0,img:'Dead_Bug',cut30:['Dead bug'],how:'Supino, estendi braccio e gamba opposti senza inarcare.',feel:'Zona lombare incollata a terra.'})
 ];
 export const byId=id=>EXERCISES.find(e=>e.id===id)||null;
-const IMG='https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/';
-export const images=e=>e?.img?[IMG+e.img+'/0.jpg',IMG+e.img+'/1.jpg']:[];
+// Immagini da free-exercise-db (pubblico dominio), ridotte e incluse nell'app.
+const IMG='img/ex/';
+export const images=e=>e?.img?[IMG+e.img+'-0.webp',IMG+e.img+'-1.webp']:[];
 export const available=(e,{equipment=[],limits=[],excluded=[]}={})=>e.eq.every(q=>equipment.includes(q))&&!e.avoid.some(a=>limits.includes(a))&&!excluded.includes(e.id);

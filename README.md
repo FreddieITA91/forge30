@@ -1,6 +1,6 @@
 # Forge30
 
-App per telefono (PWA) che costruisce il programma sui parametri di chi si allena, lo segue ripetizione per ripetizione e lo corregge con i risultati. Nasce da [CUT30](https://github.com/FreddieITA91/CUT30), di cui riprende regole e dati.
+App Android che costruisce il programma sui parametri di chi si allena, lo segue ripetizione per ripetizione e lo corregge con i risultati. Nasce da [CUT30](https://github.com/FreddieITA91/CUT30), di cui riprende regole e dati.
 
 ## Cosa fa
 - **Il coach decide**: chiede solo fatti (corpo, storia, giornate, attrezzi, salute) e sceglie obiettivo, giorni, durata, volume e priorità, spiegando perché. Poi si corregge da solo su risultati e abitudini.
@@ -27,8 +27,18 @@ L'app rifiuta di sincronizzare con un repository pubblico. Il riconoscimento del
 
 Il caricamento parte solo quando premi **Carica adesso**. Chi preferisce può attivare quello automatico.
 
-## Installarla e usarla senza rete
-Apri l'app in Chrome sul telefono e premi **Installa l'app**. Programma, diario e motore funzionano subito offline. **Scarica per l'uso offline** aggiunge riconoscimento del corpo e immagini degli esercizi (circa 30 MB).
+## App Android
+Il pacchetto APK contiene tutto: motore, immagini, riconoscimento del corpo. Non usa il browser e funziona senza rete; internet serve solo per caricare il diario su GitHub.
+
+Dal telefono usa: voce italiana di sistema, vibrazione, schermo sempre acceso in seduta, notifica con conto alla rovescia che suona a schermo spento, promemoria nei giorni di allenamento, camera, tasto indietro, copia di sicurezza nella cartella Download. Il guscio nativo è in `android/`, l'interfaccia e il motore sono gli stessi file di questo repository.
+
+Per costruirla bastano JDK 17+ e l'SDK Android (platform e build-tools 36), senza Gradle:
+```
+ANDROID_HOME=… VERSION=1.0.0 CODE=1 KEYSTORE=chiave.jks KEYPASS=… android/build.sh forge30.apk
+```
+`CODE` deve crescere a ogni versione e la chiave deve restare la stessa, altrimenti Android rifiuta l'aggiornamento. La chiave non va mai messa in questo repository, che è pubblico.
+
+La stessa app gira anche nel browser: Oggi → Scarica per l'uso offline.
 
 ## Recuperare CUT30
 Profilo → Recupera da CUT30. Servono il backup JSON (misure, alimentazione, cardio) e il CSV della scheda `Carichi` del foglio Google, perché i carichi non sono nel backup.
@@ -44,6 +54,6 @@ Dettagli del motore in [docs/MOTORE.md](docs/MOTORE.md). La versione della cache
 Pubblicazione: Settings → Pages → Source: GitHub Actions.
 
 ## Licenze di terzi
-MediaPipe Tasks Vision (Apache 2.0, `vendor/mediapipe/LICENSE`), Barlow (OFL 1.1), immagini degli esercizi da free-exercise-db (pubblico dominio).
+MediaPipe Tasks Vision (Apache 2.0, `vendor/mediapipe/LICENSE`), Barlow (OFL 1.1), immagini degli esercizi da free-exercise-db (pubblico dominio, ridotte in `img/ex/`), figure anatomiche da react-native-body-highlighter (MIT, `vendor/LICENSE-body-highlighter`).
 
 Forge30 programma l'allenamento. Non sostituisce medico, fisioterapista o dietista.
