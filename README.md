@@ -41,7 +41,9 @@ ANDROID_HOME=… VERSION=1.0.0 CODE=1 KEYSTORE=chiave.jks KEYPASS=… android/bu
 La stessa app gira anche nel browser: Oggi → Scarica per l'uso offline.
 
 ## Recuperare CUT30
-Profilo → Recupera da CUT30. Servono il backup JSON (misure, alimentazione, cardio) e il CSV della scheda `Carichi` del foglio Google, perché i carichi non sono nel backup.
+Serve il foglio Google intero in formato Excel: contiene allenamenti, carichi, pesate, pasti e cardio. Dal telefono: app Fogli Google → Condividi ed esporta → Invia una copia → Excel → Forge30. In alternativa Profilo → Recupera da CUT30 → scegli il file. Valgono anche il CSV di una singola scheda e il backup JSON, che però non contiene i carichi.
+
+Prima di aggiungere, l'app mostra che cosa ha trovato ed elenca le righe che non riesce a leggere. Un esercizio svolto con un altro attrezzo, o fuori catalogo, resta nel diario come voce separata: i chili non si mescolano. Il recupero si può ripetere senza creare doppioni.
 
 ## Sviluppo
 Nessuna compilazione, nessuna dipendenza da installare.

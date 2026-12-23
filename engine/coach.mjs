@@ -21,7 +21,7 @@ export function habits({sets=[],sessions=[],today,since=null}){
  const recent=dates.filter(d=>d>=first),weeks=Math.max(0,Math.round(days(first,end)/7)),per=Math.max(1,weeks);
  const weekdays=Array(7).fill(0);for(const d of dates)weekdays[weekday(d)]+=1/dates.length;
  const volume={};for(const d of recent)for(const s of by.get(d))for(const [m,c] of Object.entries(byId(s.ex)?.m||{}))volume[m]=(volume[m]||0)+c/per;
- const done=live(sessions).filter(s=>s.status==='conclusa'&&s.date>=first&&s.date<end),mins=done.map(s=>(Date.parse(s.endedAt)-Date.parse(s.startedAt))/6e4).filter(x=>x>=15&&x<=150);
+ const done=live(sessions).filter(s=>s.status==='conclusa'&&s.date>=first&&s.date<end),mins=done.map(s=>s.minutes??(Date.parse(s.endedAt)-Date.parse(s.startedAt))/6e4).filter(x=>x>=15&&x<=150);
  return {weeks,perWeek:round(recent.length/per,1),weekdays,minutes:mins.length>=4?Math.round(median(mins)):null,volume,short:done.length>=4?done.slice(-6).filter(s=>s.short).length/Math.min(6,done.length):0};
 }
 /** Forza reale rispetto alla partenza standard: 1 = nella media del modello, 1,3 = 30% più forte. */

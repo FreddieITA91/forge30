@@ -15,6 +15,7 @@ import * as live from './live.mjs';
 import * as bodyView from './body-view.mjs';
 import * as setup from './setup.mjs';
 import * as offline from './offline.mjs';
+import {incoming} from './cut30.mjs';
 import {decide} from '../engine/coach.mjs';
 
 export const app={state:empty(),prefs:{voice:true,gym:'A'},page:'oggi',ui:{},live:null,sync:{busy:false,error:null}};
@@ -68,7 +69,7 @@ export function render(){
  const paint=(k,html,after)=>{const open=v.dataset.k===k?new Set([...v.querySelectorAll('details')].map((d,i)=>d.open?i:-1)):null;v.innerHTML=html;if(open)v.querySelectorAll('details').forEach((d,i)=>{if(open.has(i))d.open=true;});v.classList.toggle('enter',v.dataset.k!==k);v.dataset.k=k;after?.();};
  if(app.live){n.hidden=true;drawSheet(null);document.body.dataset.mode='live';paint('live-'+app.live.i+app.live.stage,live.view());return;}
  document.body.dataset.mode='';
- if(!profile()||app.ui.setup){n.hidden=true;drawSheet(null);paint('setup-'+app.ui.setup?.step,setup.wizard());return;}
+ if(!profile()||app.ui.setup){n.hidden=true;if(app.ui.sheet!=='import')app.ui.sheet=null;drawSheet(null);paint('setup-'+app.ui.setup?.step,setup.wizard());return;}
  if(!plan()){createPlan();}
  if(app.ui.reveal&&plan().why){n.hidden=true;drawSheet(null);paint('reveal',reveal());return;}
  const b=brain();n.hidden=false;n.innerHTML=Object.entries(TABS).map(([k,[l,d]])=>'<button data-act="page" data-value="'+k+'"'+(app.page===k?' aria-current="page"':'')+'><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg></i>'+l+'</button>').join('');
@@ -109,7 +110,7 @@ const actions={
  sheet:v=>{app.ui.sheet=v;render();},'sheet-close':()=>{app.ui.sheet=null;render();},map:v=>{app.ui.map=v;render();},muscle:v=>{app.ui.muscle=app.ui.muscle===v?null:v;render();},'all-ex':()=>{app.ui.allEx=true;render();},
  'food-full':()=>{const f=rows('food').find(x=>x.date===today());put('food',{...f,full:!f.full});render();},
  'food-del':v=>{const f=rows('food').find(x=>x.date===today()),e=f.entries.filter((_,i)=>i!==Number(v));if(e.length)put('food',{...f,...sum(e)});else remove('food',f.id);render();},
- force:()=>{app.ui.force=true;render();},
+ force:()=>{app.ui.force=true;render();},'all-days':()=>{app.ui.allDays=true;render();},
  pain:()=>{app.ui.check.pain=!app.ui.check.pain;render();},
  sore:(v)=>{const s=app.ui.check.sore;if(s[v])delete s[v];else s[v]=2;render();},
  'save-check':()=>{const u=app.ui.check;put('checkins',{id:'check-'+today(),date:today(),at:new Date().toISOString(),sleep:u.sleep,energy:Number(u.energy),stress:Number(u.stress),sore:u.sore.delt_ant?{...u.sore,delt_lat:2}:u.sore,pain:u.pain});app.ui.sheet=null;render();toast(brain().day.text);},
@@ -139,5 +140,6 @@ globalThis.forgeBack=()=>{if(app.ui.sheet){actions['sheet-close']();return true;
 (async()=>{
  try{const s=await db.get('state');if(s)app.state=mergeState(empty(),s);Object.assign(app.prefs,await db.get('prefs')||{});app.live=await db.get('live')||null;}catch(e){console.error(e);toast('Archivio locale non leggibile.');}
  app.ui.day=today();if(!profile())app.ui.setup=setup.blank();else if(!profile().history&&!app.live)app.ui.setup=setup.fromProfile(profile());else autoCoach();render();if(app.live)live.resume();else if(!app.ui.setup)reminders();if(auto())syncNow(true).then(()=>{if(!app.live&&document.activeElement===document.body)render();});
+ globalThis.forgeOpen=incoming;incoming();
  offline.check().then(()=>{if(!app.live&&!app.ui.setup)render();}).catch(()=>{});navigator.storage?.persist?.();if(!native&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();

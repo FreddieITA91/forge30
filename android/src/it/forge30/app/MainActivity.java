@@ -27,6 +27,7 @@ public class MainActivity extends Activity {
   private boolean ttsReady = false;
   private PermissionRequest camera;
   private ValueCallback<Uri[]> files;
+  private volatile byte[] shared; // file ricevuto dal menu Condividi, letto una volta sola dall'interfaccia
 
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
@@ -64,7 +65,29 @@ public class MainActivity extends Activity {
       tts.setSpeechRate(1.1f);
       ttsReady = l >= TextToSpeech.LANG_AVAILABLE;
     });
+    if (state == null) receive(getIntent());
     web.loadUrl(HOME);
+  }
+
+  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); receive(i); }
+
+  @SuppressWarnings("deprecation")
+  private void receive(Intent i) {
+    if (i == null || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+    Object x = Intent.ACTION_SEND.equals(i.getAction()) ? i.getParcelableExtra(Intent.EXTRA_STREAM) : Intent.ACTION_VIEW.equals(i.getAction()) ? i.getData() : null;
+    if (!(x instanceof Uri) || !"content".equals(((Uri) x).getScheme())) return;
+    Uri u = (Uri) x;
+    new Thread(() -> {
+      try (InputStream in = getContentResolver().openInputStream(u)) {
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        byte[] b = new byte[65536];
+        for (int n; (n = in.read(b)) > 0; ) { o.write(b, 0, n); if (o.size() > 40_000_000) throw new IOException("troppo grande"); }
+        shared = o.toByteArray();
+        runOnUiThread(() -> web.evaluateJavascript("window.forgeOpen&&window.forgeOpen()", null));
+      } catch (Exception e) {
+        runOnUiThread(() -> android.widget.Toast.makeText(this, "File non leggibile.", android.widget.Toast.LENGTH_LONG).show());
+      }
+    }).start();
   }
 
   private static String type(String p) {
@@ -88,6 +111,11 @@ public class MainActivity extends Activity {
       Uri u = r.getUrl();
       if (!HOST.equals(u.getHost())) return null;
       String p = u.getPath() == null || u.getPath().equals("/") ? "/index.html" : u.getPath();
+      if (p.equals("/incoming")) {
+        byte[] b = shared; shared = null;
+        return b == null ? new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", Collections.emptyMap(), new ByteArrayInputStream(new byte[0]))
+          : new WebResourceResponse("application/octet-stream", null, 200, "OK", Collections.singletonMap("Cache-Control", "no-store"), new ByteArrayInputStream(b));
+      }
       try {
         String t = type(p);
         return new WebResourceResponse(t, t.startsWith("text/") ? "utf-8" : null, 200, "OK", Collections.singletonMap("Cache-Control", "no-cache"), getAssets().open("www" + p));
@@ -153,6 +181,7 @@ public class MainActivity extends Activity {
     @JavascriptInterface public String version() {
       try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (PackageManager.NameNotFoundException e) { return ""; }
     }
+    @JavascriptInterface public boolean incoming() { return shared != null; }
     @JavascriptInterface public void speak(String t, boolean flush) { if (ttsReady) tts.speak(t, flush ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, null, "f"); }
     @JavascriptInterface public void hush() { if (ttsReady) tts.stop(); }
     @JavascriptInterface public void vibrate(String pattern) {
