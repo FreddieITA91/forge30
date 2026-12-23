@@ -20,15 +20,27 @@ const LEVEL={principiante:.65,intermedio:1,avanzato:1.2};
 /**
  * Piano serie per serie. action: calibra | aumenta | ripetizione | consolida | riduci | ripresa | scarico
  */
-export function planSets({ex,item,sets,date,profile,rir,deload=false,ease=0,gym=null}){
+export function planSets({ex,item,sets,date,profile,rir,deload=false,ease=0,gym=null,push=false,strong=false}){
+ const t=basePlan({ex,item,sets,date,profile,rir,deload,ease,gym});
+ // L'ultima serie degli esercizi sicuri può arrivare al limite tecnico (evidenza 'nearfail').
+ if(push&&t.last&&t.rows.length>1&&!['calibra','ripresa','scarico','riduci'].includes(t.action)){const r=t.rows.at(-1);r.rir=0;r.push=true;r.reps+=Math.min(rir,2);}
+ // Record da battere: quante ripetizioni servono oggi, con questo carico, per superare il miglior massimale stimato degli ultimi 90 giorni.
+ if(!deload&&t.last){const old=sets.filter(s=>valid(s)&&s.ex===ex.id&&sameGym(ex,s,gym)&&s.date<date&&days(s.date,date)<=90&&(s.rir??0)<=4),best=Math.max(0,...old.map(s=>ex.bw?s.reps+(s.rir??0):e1rm(s.kg,s.reps,s.rir)||0)),r=t.rows[0];
+  if(best){const need=ex.bw?Math.floor(best)+1-r.rir:Math.ceil(30*(best*1.005/r.kg-1)-r.rir);
+   if(need>=item.reps[0]&&need<=r.reps+2){t.record={reps:need,kg:r.kg,rir:r.rir};if(strong&&need===r.reps+1){r.reps=need;t.why+=' Oggi sei in forma: una in più per il record.';}}}}
+ return t;
+}
+function basePlan({ex,item,sets,date,profile,rir,deload,ease,gym}){
  const [lo,hi]=item.reps,count=deload?Math.max(1,Math.ceil(item.sets/2)):Math.max(1,item.sets-ease),last=lastSession(ex,sets,date,gym);
  const make=(kg,reps,action,why)=>({action,why,rir,kg,rows:Array.from({length:count},(_,i)=>({n:i+1,kg,reps:Array.isArray(reps)?reps[i]??reps.at(-1):reps,rir})),last});
  if(!last){
   if(ex.bw)return make(0,lo,'calibra','Prima volta: fermati a '+rir+' ripetizioni dal limite. Da qui il motore impara il tuo livello.');
-  const kg=ex.start?snap(profile.weight*ex.start*LEVEL[profile.level]*(profile.sex==='f'?.62:1)*(profile.age>50?.85:1),ex.step,'floor'):ex.step;
+  const known=profile.lifts?.[ex.id];
+  if(known){const kg=snap(loadFor(e1rm(known.kg,known.reps,0)*.95,Math.round((lo+hi)/2),rir),ex.step,'floor');return make(kg,Math.round((lo+hi)/2),'calibra','Carico calcolato da quello che sollevi già.');}
+  const kg=ex.start?snap((profile.strength||1)*profile.weight*ex.start*LEVEL[profile.level]*(profile.sex==='f'?.62:1)*(profile.age>50?.85:1),ex.step,'floor'):ex.step;
   return make(kg,hi,'calibra','Carico di partenza prudente. Dopo la prima serie il motore lo corregge.');
  }
- const kg=Math.max(...last.sets.map(s=>s.kg||0)),work=last.sets.filter(s=>(s.kg||0)===kg),reps=work.map(s=>s.reps),rirs=work.map(s=>s.rir).filter(v=>v!=null),room=rirs.length?Math.min(...rirs):null;
+ const kg=Math.max(...last.sets.map(s=>s.kg||0)),work=last.sets.filter(s=>(s.kg||0)===kg),reps=work.map(s=>s.reps),rirs=work.filter(s=>!s.push).map(s=>s.rir).filter(v=>v!=null),room=rirs.length?Math.min(...rirs):null;
  const gap=days(last.date,date);
  if(deload)return make(kg,lo,'scarico','Meno serie, stesso carico: smaltisci fatica e conservi la forza.');
  if(gap>21&&!ex.bw)return make(snap(kg*.9,ex.step),lo,'ripresa','Fermo da '+gap+' giorni: riparti leggermente più basso, in un paio di sedute recuperi.');
@@ -45,18 +57,18 @@ export function planSets({ex,item,sets,date,profile,rir,deload=false,ease=0,gym=
 /** Dopo ogni serie: cosa fare nella prossima e quanto riposare. */
 export function nextSet({ex,item,target,done}){
  const last=done.at(-1);if(!last)return null;
- const [lo,hi]=item.reps,n=done.length+1,plan=target.rows[n-1]||null,finished=n>target.rows.length,rir=last.rir??target.rir;
+ const [lo,hi]=item.reps,n=done.length+1,plan=target.rows[n-1]||null,finished=n>target.rows.length,rir=last.rir??target.rir,want=plan?.rir??target.rir,push=!!plan?.push;
  let rest=item.rest;const why=[];
  if(rir<=0){rest+=30;why.push('Sei arrivato al limite: recupero più lungo.');}
  const prev=done.at(-2);if(prev&&prev.kg===last.kg&&last.reps<prev.reps*.75){rest+=30;why.push('Ripetizioni in calo netto: ti serve più recupero.');}
  rest=clamp(rest,75,240);
  if(finished)return {finished,rest,why:why.join(' ')};
- if(ex.bw)return {finished,n,kg:0,reps:Math.max(1,Math.min(plan.reps,last.reps+rir-target.rir)),rir:target.rir,rest,change:'same',why:why.join(' ')};
+ if(ex.bw)return {finished,n,kg:0,reps:Math.max(1,Math.min(plan.reps,last.reps+rir-want)),rir:want,push,rest,change:'same',why:why.join(' ')};
  // capacità attesa alla prossima serie: circa una ripetizione in meno per fatica
- const capacity=last.reps+rir-1,expected=capacity-target.rir;let kg=last.kg,reps=clamp(expected,lo,Math.max(hi,plan.reps)),change='same';
- if(expected>=hi+2||rir>=target.rir+2&&(target.action==='calibra'||last.reps>=hi)){const ideal=snap(loadFor(e1rm(last.kg,last.reps,rir>=5?7:rir)*.97,Math.round((lo+hi)/2),target.rir),ex.step,rir>=5?'round':'floor');
+ const capacity=last.reps+rir-1,expected=capacity-want;let kg=last.kg,reps=clamp(expected,lo,Math.max(hi,plan.reps)),change='same';
+ if(expected>=hi+2||!push&&rir>=want+2&&(target.action==='calibra'||last.reps>=hi)){const ideal=snap(loadFor(e1rm(last.kg,last.reps,rir>=5?7:rir)*.97,Math.round((lo+hi)/2),want),ex.step,rir>=5?'round':'floor');
   if(ideal>last.kg){kg=Math.min(ideal,snap(last.kg*1.25,ex.step,'ceil'));reps=Math.round((lo+hi)/2);change='up';why.push('Troppo leggero: avevi '+(rir>=5?'almeno 5':'circa '+rir)+' ripetizioni di margine.');}}
- else if(expected<lo){const ideal=snap(loadFor(e1rm(last.kg,last.reps,rir)*.97,lo,target.rir),ex.step,'floor');
+ else if(expected<lo){const ideal=snap(loadFor(e1rm(last.kg,last.reps,rir)*.97,lo,want),ex.step,'floor');
   if(ideal<last.kg){kg=ideal;reps=lo;change='down';why.push('Scendi di carico per restare sopra '+lo+' ripetizioni con il margine giusto.');}}
- return {finished,n,kg,reps,rir:target.rir,rest,change,why:why.join(' ')};
+ return {finished,n,kg,reps,rir:want,push,rest,change,why:why.join(' ')};
 }

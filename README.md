@@ -3,7 +3,8 @@
 App per telefono (PWA) che costruisce il programma sui parametri di chi si allena, lo segue ripetizione per ripetizione e lo corregge con i risultati. Nasce da [CUT30](https://github.com/FreddieITA91/CUT30), di cui riprende regole e dati.
 
 ## Cosa fa
-- **Programma generato** da corpo, esperienza, giorni, minuti, attrezzi e articolazioni da proteggere. Ogni serie va al muscolo dove rende di più.
+- **Il coach decide**: chiede solo fatti (corpo, storia, giornate, attrezzi, salute) e sceglie obiettivo, giorni, durata, volume e priorità, spiegando perché. Poi si corregge da solo su risultati e abitudini.
+- **Sfida in sicurezza**: record da battere a ogni esercizio e ultima serie al limite tecnico, solo dove è sicuro.
 - **Rotazione dinamica**: propone la seduta con i muscoli più pronti; a ogni ciclo cambia i complementari e tiene i principali.
 - **Assistenza sulla ripetizione**: la camera conta, controlla ampiezza e discesa, misura il rallentamento e avvisa quando chiudere. In alternativa, ritmo a voce.
 - **Correzione dopo ogni serie**: carico, ripetizioni e recupero della successiva.

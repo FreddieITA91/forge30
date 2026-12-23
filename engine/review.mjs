@@ -1,4 +1,4 @@
-// Revisione settimanale: una proposta per muscolo, sempre da confermare. Mai aumenti se il piano non è stato completato.
+// Revisione settimanale: una decisione per muscolo, applicata dal coach e spiegata. Mai aumenti se il piano non è stato completato.
 import {MUSCLES,byId} from './exercises.mjs';
 import {strengthSeries} from './progression.mjs';
 import {weekOf,adjustPlan} from './planner.mjs';
@@ -26,6 +26,6 @@ export function reviewWeek({plan,sets,sessions,checkins,today,bodyStatus=null}){
  const falling=Object.values(muscles).filter(x=>x.state==='calo').length,tired=energy.length>=3&&mean(energy)<=2.2,deload=falling>=3||falling>=2&&tired;
  // Massimo tre aumenti per volta: si capisce quale ha funzionato e la seduta non si allunga troppo.
  const ups=Object.keys(deltas).filter(m=>deltas[m]>0).sort((a,b)=>muscles[a].change-muscles[b].change);for(const m of ups.slice(3)){delete deltas[m];muscles[m].text='Fermo: aumento rimandato, tre muscoli alla volta.';}
- return {week:weekOf(plan,today)-1,adherence,muscles,deltas:deload?{}:deltas,deload,newCycle:weekOf(plan,today)>plan.weeks,text:deload?'Più muscoli in calo insieme: è fatica accumulata. Propongo una settimana di scarico con metà serie.':Object.keys(deltas).length?'Ho qualche correzione da proporti.':'Nessuna correzione: il programma resta com’è.'};
+ return {week:weekOf(plan,today)-1,adherence,muscles,deltas:deload?{}:deltas,deload,newCycle:weekOf(plan,today)>plan.weeks,text:deload?'Più muscoli in calo insieme: è fatica accumulata. Questa settimana metà serie, stesso carico: poi si riparte più forti.':Object.keys(deltas).length?'Ho corretto il volume sui tuoi risultati.':'Nessuna correzione: il programma resta com’è.'};
 }
 export const applyReview=(plan,review)=>adjustPlan(plan,review.deltas);

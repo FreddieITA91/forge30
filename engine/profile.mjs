@@ -6,6 +6,7 @@ export const GOALS={ricomposizione:'Meno grasso e più muscolo insieme',dimagrim
 export const HEALTH={cuore:'Problemi cardiaci o pressione non controllata',dolore_petto:'Dolore al petto o svenimenti sotto sforzo',gravidanza:'Gravidanza o parto recente',alimentare:'Disturbo alimentare, presente o passato',farmaci:'Patologia metabolica, renale o farmaci che incidono su peso o cuore'};
 export const ACTIVITY={1.35:'Seduto quasi tutto il giorno',1.5:'In piedi o circa 8.000 passi',1.65:'Lavoro fisico o oltre 12.000 passi'};
 const pick=(list,allowed)=>[...new Set(Array.isArray(list)?list:[])].filter(k=>Object.hasOwn(allowed,k));
+function cleanLifts(l){const o={};for(const [k,v] of Object.entries(l||{})){const kg=num(v?.kg),reps=num(v?.reps);if(!['bench','squat','rdl'].includes(k)||kg===null&&reps===null)continue;if(kg===null||reps===null||kg<5||kg>400||reps<1||reps>20||!Number.isInteger(reps))throw Error('Carichi: scrivi sia i kg sia le ripetizioni, da 1 a 20, oppure lascia vuoto');o[k]={kg,reps};}return o;}
 export function validateProfile(p){
  const r={age:num(p.age),height:num(p.height),weight:num(p.weight),minutes:num(p.minutes),activity:num(p.activity)??1.5};
  const need=(k,lo,hi,label)=>{if(r[k]===null||r[k]<lo||r[k]>hi)throw Error(label+': inserisci un valore tra '+lo+' e '+hi);};
@@ -17,7 +18,10 @@ export function validateProfile(p){
  const equipment=pick(p.equipment,EQUIPMENT);
  const bodyfat=num(p.bodyfat);if(bodyfat!==null&&(bodyfat<3||bodyfat>65))throw Error('Grasso corporeo: valore non plausibile');
  return {...r,sex:p.sex,level:p.level,goal:p.goal,week,equipment,limits:pick(p.limits,LIMITS),health:pick(p.health,HEALTH),cleared:p.cleared===true,
-  priority:pick(p.priority,MUSCLES).slice(0,3),excluded:Array.isArray(p.excluded)?p.excluded.map(String):[],bodyfat,start:validDay(p.start)?p.start:null};
+  priority:pick(p.priority,MUSCLES).slice(0,3),excluded:Array.isArray(p.excluded)?p.excluded.map(String):[],bodyfat,
+  // Fatti raccolti dal coach e sue regolazioni
+  history:['mai','poco','medio','lungo'].includes(p.history)?p.history:null,recent:num(p.recent)??1,sleep:num(p.sleep)??7.5,blocked:[...new Set((p.blocked||[]).map(Number))].filter(d=>d>=0&&d<=6),
+  lifts:cleanLifts(p.lifts),load:clamp(num(p.load)??1,.5,1.3),strength:clamp(num(p.strength)??1,.6,1.8),start:validDay(p.start)?p.start:null};
 }
 /** Blocchi di sicurezza. noTrain ferma il programma; noDeficit vieta solo il taglio calorico. */
 export function safety(p){

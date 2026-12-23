@@ -28,9 +28,9 @@ export function assess({measures,sets,food,today,strategy:s,decisions=[]}){
  const [title,text]=TEXT[status];let propose=null;const locked=last&&days(last,today)<14;
  if(!locked&&!s.hidden){
   if(['troppo_rapido','muscolo'].includes(status)&&s.delta<0)propose={kcal:150,why:'Più energia per proteggere il muscolo.'};
-  else if(['stallo','lento'].includes(status)&&s.goal!=='massa'&&s.delta>-500&&!s.safety.noDeficit)propose={kcal:-Math.min(100,500+s.delta),why:'Piccolo passo: 100 kcal in meno, poi due settimane di verifica.'};
+  else if(['stallo','lento'].includes(status)&&s.goal!=='massa'&&s.delta>=-450&&!s.safety.noDeficit)propose={kcal:-Math.min(100,Math.floor((500+s.delta)/10)*10),why:'Un piccolo passo, poi due settimane di verifica.'};
   else if(status==='stallo'&&s.goal==='massa')propose={kcal:100,why:'Per crescere serve un po’ di energia in più.'};
-  else if(status==='salita'&&s.goal!=='massa'&&!s.safety.noDeficit)propose={kcal:-100,why:'Peso in salita: 100 kcal in meno.'};
+  else if(status==='salita'&&s.goal!=='massa'&&!s.safety.noDeficit)propose={kcal:-100,why:'Il peso sale più del previsto.'};
   else if(status==='salita'&&s.goal==='massa')propose={kcal:-100,why:'Salita oltre il previsto: parte sarebbe grasso.'};
  }
  return {status,title,text,weight:{...w,pct,last:series(measures,'weight').at(-1)||null},waist:{...v,perWeek:waist,last:series(measures,'waist').at(-1)||null},strength,strengthCount:st.length,propose,locked,lastChange:last};
