@@ -1,6 +1,7 @@
 node_modules/
 *.log
 forge30-*.json
+hack30-*.json
 *.apk
 *.jks
 *.keystore

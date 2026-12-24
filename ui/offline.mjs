@@ -7,7 +7,7 @@ const urls=()=>[...VISION.map(f=>new URL('../vendor/'+f,import.meta.url).href),.
 let prompt=null,job=null;
 export const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;if(!app.live&&!app.ui.setup)render();});
-addEventListener('appinstalled',()=>{prompt=null;toast('Forge30 è tra le app del telefono.');});
+addEventListener('appinstalled',()=>{prompt=null;toast('Hack30 è tra le app del telefono.');});
 /** Verifica reale: conta i file presenti, non si fida di un segno salvato. */
 export async function check(){if(native||!('caches' in window))return;const c=await caches.open(HEAVY),keys=new Set((await c.keys()).map(r=>r.url)),u=urls(),n=u.filter(x=>keys.has(x)).length;app.ui.offline={n,total:u.length,ready:n===u.length};}
 async function download(){

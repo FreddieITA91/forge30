@@ -1,13 +1,16 @@
 import * as db from '../store/local.mjs';
 import {empty,mergeState,mergeRecords,COLLECTIONS} from '../store/schema.mjs';
 import {GitHubStore} from '../store/github.mjs';
-import {strategy,navyBodyFat} from '../engine/profile.mjs';
+import {strategy} from '../engine/profile.mjs';
+import {current,checks,change} from '../engine/composition.mjs';
+import {dueToday,nextCheck,weighDays} from '../engine/agenda.mjs';
 import {weekOf,adjustPlan} from '../engine/planner.mjs';
 import {MUSCLES} from '../engine/exercises.mjs';
 import {readiness,personalFactor,dayState,chooseSession,weekVolume} from '../engine/recovery.mjs';
 import {reviewWeek} from '../engine/review.mjs';
-import {assess,adaptiveTdee,due} from '../engine/body.mjs';
-import {monday,num,days} from '../engine/util.mjs';
+import {assess,adaptiveTdee} from '../engine/body.mjs';
+import {analyse,todaySignals} from '../engine/markers.mjs';
+import {monday,num,days,shift} from '../engine/util.mjs';
 import {h,it,signed,localDay,chartHover,unlockAudio,native} from './kit.mjs';
 import {defs} from './muscle-map.mjs';
 import * as pages from './pages.mjs';
@@ -15,6 +18,7 @@ import * as live from './live.mjs';
 import * as bodyView from './body-view.mjs';
 import * as setup from './setup.mjs';
 import * as offline from './offline.mjs';
+import * as markersView from './markers-view.mjs';
 import {incoming} from './cut30.mjs';
 import {decide} from '../engine/coach.mjs';
 
@@ -46,21 +50,20 @@ export function brain(){
  const p=profile(),pl=plan(),t=today(),sets=rows('sets'),checkins=rows('checkins'),measures=rows('measures'),photos=rows('photos');if(!p||!pl)return null;
  const factor=personalFactor(sets.filter(s=>days(s.date,t)<=60),checkins.filter(c=>days(c.date,t)<=60)),ready=readiness(sets,Date.now(),factor),check=checkins.find(c=>c.date===t)||null;
  const weight=measures.filter(m=>m.weight).sort((a,b)=>a.date.localeCompare(b.date)).at(-1)?.weight||p.weight,now={...p,weight};
- const latest=k=>measures.filter(m=>m[k]).sort((a,b)=>a.date.localeCompare(b.date)).at(-1)?.[k];
- const photo=photos.filter(x=>x.m?.waist&&days(x.date,t)<=45).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
  const fed=rows('food').filter(f=>!f.entries||f.full);
- const navy=navyBodyFat({sex:p.sex,height:p.height,waist:latest('waist')??photo?.m.waist,neck:latest('neck'),hips:latest('hips')??photo?.m.hips});
- const base=strategy(now,{bodyfat:navy?.mid??null}),tdee=adaptiveTdee({food:fed,measures,today:t,formula:base.maintenance}),adjust=rows('decisions').filter(d=>d.kind==='kcal'&&(!pl||d.date>=(app.state.profile[0]?.since||'0'))).reduce((s,d)=>s+d.kcal,0);
- const strat=strategy(now,{bodyfat:navy?.mid??null,tdee:tdee.tdee,adjust}),body=assess({measures,sets,food:fed,today:t,strategy:strat,decisions:rows('decisions')});
+ const comp=current({profile:now,measures,photos,today:t}),story=comp?checks({profile:now,measures,photos,today:t}):[];
+ const base=strategy(now,{bodyfat:comp?.mid??null}),tdee=adaptiveTdee({food:fed,measures,today:t,formula:base.maintenance}),adjust=rows('decisions').filter(d=>d.kind==='kcal'&&(!pl||d.date>=(app.state.profile[0]?.since||'0'))).reduce((s,d)=>s+d.kcal,0);
+ const strat=strategy(now,{bodyfat:comp?.mid??null,tdee:tdee.tdee,adjust}),body=assess({measures,sets,food:fed,today:t,strategy:strat,decisions:rows('decisions')});
+ const markers=analyse({checkins,sets,measures,food:rows('food'),strat,today:t});
  const sessions=rows('sessions'),mon=monday(t),deload=rows('decisions').some(d=>d.kind==='scarico'&&d.week===mon);
  const choice=chooseSession({plan:pl,sessions,date:t,ready});
- const reviewed=rows('decisions').some(d=>d.kind==='revisione'&&d.week===mon),review=!reviewed&&days(pl.start,t)>=7?reviewWeek({plan:pl,sets,sessions,checkins,today:t,bodyStatus:body.status}):null;
- return {p:now,plan:pl,t,ready,check,day:dayState(check),navy,strat,tdee,body,choice,deload,review,week:weekVolume(sets,t),due:due(measures,t,strat.hidden)};
+ const reviewed=rows('decisions').some(d=>d.kind==='revisione'&&d.week===mon),review=!reviewed&&days(pl.start,t)>=7?reviewWeek({plan:pl,sets,sessions,checkins,today:t,bodyStatus:body.status,strain:markers.score}):null;
+ return {p:now,plan:pl,t,ready,check,day:dayState(check,todaySignals(check,checkins,t)),markers,comp,checks:story,shift:story.length>1?change(story.at(-2),story.at(-1),body.strength):null,strat,tdee,body,choice,deload,review,week:weekVolume(sets,t),due:dueToday({plan:pl,measures,today:t,hidden:strat.hidden})};
 }
 /** Promemoria di caricamento: compare solo se c'è qualcosa da caricare. */
 export function uploadCard(){const n=app.prefs.pending||0;return app.prefs.token&&n&&!app.prefs.autoSync?'<section class="card"><h2>Da caricare su GitHub</h2><p>'+(n===1?'Una modifica è':n+' modifiche sono')+' solo su questo telefono.</p>'+(app.sync.error?'<p class="why">'+h(app.sync.error)+'</p>':'')+'<button class="btn ghost" data-act="sync">Carica adesso</button></section>':'';}
 const TABS={oggi:['Oggi','M13 3L5 14h6l-1 7 8-11h-6z'],programma:['Programma','M5 6h14v14H5zM5 10h14M9 3v4M15 3v4'],progressi:['Progressi','M4 19h16M7 16v-5M12 16V6M17 16v-8'],corpo:['Corpo','M12 3.5a2.300 2.300 0 110 4.600 2.300 2.300 0 010-4.600M6 11h12M12 11v4m0 0l-3 6m3-6l3 6'],profilo:['Profilo','M12 4a4 4 0 110 8 4 4 0 010-8M4.500 20.500c.8-4 3.700-6 7.500-6s6.700 2 7.500 6']};
-const VIEWS={oggi:pages.today,programma:pages.program,progressi:pages.progress,corpo:b=>bodyView.view(b),profilo:b=>setup.view(b)};
+const VIEWS={oggi:pages.today,programma:pages.program,progressi:pages.progress,corpo:b=>bodyView.busy()?bodyView.view(b):'<div class="seg wide-seg"><button data-act="body-tab" data-value="corpo" aria-pressed="'+(app.ui.bodyTab!=='parametri')+'">Corpo</button><button data-act="body-tab" data-value="parametri" aria-pressed="'+(app.ui.bodyTab==='parametri')+'">Parametri</button></div>'+(app.ui.bodyTab==='parametri'?markersView.view(b):bodyView.view(b)),profilo:b=>setup.view(b)};
 /** Scheda dal basso. Resta aperta tra un ridisegno e l'altro senza ripetere l'animazione né perdere la posizione. */
 function drawSheet(b){const s=$('#sheet'),open=!!app.ui.sheet,was=!s.hidden&&s.dataset.k===app.ui.sheet,y=s.querySelector('.sheet')?.scrollTop||0;document.documentElement.classList.toggle('locked',open);if(!open){s.hidden=true;s.innerHTML='';return;}
  const kept=was?[...s.querySelectorAll('input[name]')].map(i=>[i.name,i.value]):[];s.innerHTML=pages.sheet(b);s.hidden=false;s.dataset.k=app.ui.sheet;s.classList.toggle('still',was);if(was){s.querySelector('.sheet').scrollTop=y;for(const [n,v] of kept){const i=s.querySelector('input[name="'+n+'"]');if(i&&!app.ui.clear)i.value=v;}}app.ui.clear=false;}
@@ -73,19 +76,25 @@ export function render(){
  if(!plan()){createPlan();}
  if(app.ui.reveal&&plan().why){n.hidden=true;drawSheet(null);paint('reveal',reveal());return;}
  const b=brain();n.hidden=false;n.innerHTML=Object.entries(TABS).map(([k,[l,d]])=>'<button data-act="page" data-value="'+k+'"'+(app.page===k?' aria-current="page"':'')+'><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg></i>'+l+'</button>').join('');
- paint(app.page,VIEWS[app.page](b),app.page==='corpo'?bodyView.after:null);drawSheet(b);
+ paint(app.page,VIEWS[app.page](b),app.page==='corpo'?()=>{bodyView.after();markersView.after();}:null);drawSheet(b);
 }
 /** Promemoria nativi nei giorni di allenamento, un'ora prima di quando la persona si allena di solito. */
 export function reminders(){
  if(!native)return;const P=plan(),on=app.prefs.remind!==false&&P&&profile()&&!brain().strat.safety.noTrain;
  const at=rows('sessions').filter(s=>s.startedAt&&s.status==='conclusa').slice(-12).map(s=>{const d=new Date(s.startedAt);return d.getHours()*60+d.getMinutes();}).sort((a,b)=>a-b),t=at.length>=3?Math.max(420,Math.min(1260,at[at.length>>1]-60)):1050;
- app.ui.remindAt=t;native.reminders(JSON.stringify(on?P.sessions.map(s=>({day:s.day,hour:Math.floor(t/60),minute:t%60,title:'Oggi: '+s.name,text:'Circa '+s.minutes+' minuti, '+s.items.reduce((n,i)=>n+i.sets,0)+' serie. Il programma è pronto.'})):[]));
+ app.ui.remindAt=t;const L=[];
+ if(on){const b=brain(),hid=b.strat.hidden,N=b.strat.safety.noBody?null:nextCheck({plan:P,photos:rows('photos'),goal:b.p.goal,since:profile().start,today:b.t}),D=new Date();
+  for(const s of P.sessions)L.push({day:s.day,hour:Math.floor(t/60),minute:t%60,title:'Oggi: '+s.name,text:'Circa '+s.minutes+' minuti, '+s.items.reduce((n,i)=>n+i.sets,0)+' serie. Il programma è pronto.'});
+  if(!hid)for(const d of weighDays(P))L.push({day:d,hour:7,minute:30,title:'Pesata a digiuno',text:'Salta se l’hai già fatta. Un tocco e la registri.'});
+  // Se il body check di oggi è già passato d'orario, l'avviso torna domani finché non è fatto.
+  if(N)L.push({date:N.due&&D.getHours()>=8?shift(b.t,1):N.date,hour:7,minute:45,title:N.first?'Primo body check':'Oggi body check',text:'Prima di mangiare e di allenarti: peso e due foto allo specchio.'});}
+ native.reminders(JSON.stringify(L));
 }
 /** Il coach decide e salva: profilo regolato più programma. fresh: come se fosse il primo (dopo l'importazione dello storico). */
 export function createPlan({keep=false,fresh=false}={}){
  const p=profile(),old=fresh?null:plan(),measures=rows('measures'),weight=measures.filter(m=>m.weight).sort((a,b)=>a.date.localeCompare(b.date)).at(-1)?.weight||p.weight;
  const photo=rows('photos').filter(x=>days(x.date,today())<=60).sort((a,b)=>a.date.localeCompare(b.date)).at(-1)?.m||null;
- const r=decide({...p,weight},{today:today(),sets:rows('sets'),sessions:rows('sessions'),measures,photo,previous:old,adj:old?.adj||null,keep});
+ const r=decide({...p,weight},{today:today(),sets:rows('sets'),sessions:rows('sessions'),measures,photo,comp:current({profile:{...p,weight},measures,photos:rows('photos'),today:today()}),previous:old,adj:old?.adj||null,strain:old?brain().markers.score:null,keep});
  put('profile',{...p,...r.profile,id:'profile',start:p.start||today(),since:p.goal===r.profile.goal&&p.since?p.since:today()});put('plans',r.plan);return r;
 }
 /** Correzioni automatiche: volume, scarico, nuovo ciclo, giorni, calorie. Ogni modifica viene spiegata, mai chiesta. */
@@ -94,7 +103,7 @@ export function autoCoach(){
  if(b.review){const r=b.review,names=ms=>ms.map(m=>MUSCLES[m].toLowerCase()).join(', '),up=Object.keys(r.deltas).filter(m=>r.deltas[m]>0),down=Object.keys(r.deltas).filter(m=>r.deltas[m]<0);
   if(Object.keys(r.deltas).length){put('plans',adjustPlan(b.plan,r.deltas));if(up.length)log.push('Due serie in più: '+names(up)+'. Il recupero è buono ma la forza è ferma.');if(down.length)log.push('Due serie in meno: '+names(down)+'. La forza era in calo, serve recupero.');}
   if(r.deload){put('decisions',{id:'scarico-'+mon,date:b.t,kind:'scarico',week:mon});log.push(r.text);}
-  if(weekOf(b.plan,b.t)>b.plan.weeks&&!r.deload){const was=b.plan.sessions.length,x=createPlan();log.push('Nuovo ciclo: tengo gli esercizi principali, così i confronti valgono, e ruoto gli altri.');if(x.plan.sessions.length!==was)log.push(x.decisions.find(d=>d.k==='Giorni').why);}
+  if(weekOf(b.plan,b.t)>b.plan.weeks&&!r.deload){const was=b.plan.sessions.length,x=createPlan();log.push('Nuovo ciclo: tengo gli esercizi principali, così i confronti valgono, e ruoto gli altri.');const why=x.decisions.find(d=>d.k==='Giorni').why;if(x.plan.sessions.length!==was||b.markers.score>=50&&why.startsWith('Hai completato'))log.push(why);}
   else if(!b.choice.done.length){const old=plan(),x=decide({...profile(),weight:b.p.weight},{today:b.t,sets:rows('sets'),sessions:rows('sessions'),measures:rows('measures'),previous:old,adj:old.adj||null,keep:true});
    if(x.changed){createPlan({keep:true});log.push(...x.decisions.filter(d=>d.k==='Giorni'&&x.plan.sessions.length!==old.sessions.length||d.k==='Durata'&&x.profile.minutes!==old.budget).map(d=>d.v+'. '+d.why));}}
   put('decisions',{id:'revisione-'+mon,date:b.t,kind:'revisione',week:mon,deltas:r.deltas});b=brain();}
@@ -103,17 +112,18 @@ export function autoCoach(){
 }
 export const coachLog=n=>rows('decisions').filter(d=>d.kind==='coach'&&days(d.date,today())<=n).sort((a,b)=>b.date.localeCompare(a.date));
 export const whyList=pl=>'<dl class="why-list">'+(pl.why||[]).map(d=>'<div><dt>'+h(d.k)+'</dt><dd><b>'+h(d.v)+'</b><p>'+h(d.why)+'</p></dd></div>').join('')+'</dl>';
-const reveal=()=>'<div class="wizard"><header class="top"><p>Forge30</p><h1>Ecco il tuo programma</h1></header><p class="lead">L’ho costruito su di te. Da qui in poi lo correggo io, con i tuoi risultati.</p>'+pages.planPreview(plan())+whyList(plan())+'<button class="btn big" data-act="reveal-ok">Iniziamo</button></div>';
+const reveal=()=>'<div class="wizard"><header class="top"><p>Hack30</p><h1>Ecco il tuo programma</h1></header><p class="lead">L’ho costruito su di te. Da qui in poi lo correggo io, con i tuoi risultati.</p>'+pages.planPreview(plan())+whyList(plan())+'<button class="btn big" data-act="reveal-ok">Iniziamo</button></div>';
 const setPath=(path,value)=>{const k=path.split('.'),l=k.pop();let o=app.ui;for(const x of k)o=o[x]||={};o[l]=value;};
 const actions={
- page:v=>{$('#toast').classList.remove('on');app.page=v;app.ui.force=false;app.ui.sheet=null;render();scrollTo(0,0);},
+ page:v=>{$('#toast').classList.remove('on');app.page=v;app.ui.month=null;app.ui.force=false;app.ui.sheet=null;render();scrollTo(0,0);},
  sheet:v=>{app.ui.sheet=v;render();},'sheet-close':()=>{app.ui.sheet=null;render();},map:v=>{app.ui.map=v;render();},muscle:v=>{app.ui.muscle=app.ui.muscle===v?null:v;render();},'all-ex':()=>{app.ui.allEx=true;render();},
  'food-full':()=>{const f=rows('food').find(x=>x.date===today());put('food',{...f,full:!f.full});render();},
  'food-del':v=>{const f=rows('food').find(x=>x.date===today()),e=f.entries.filter((_,i)=>i!==Number(v));if(e.length)put('food',{...f,...sum(e)});else remove('food',f.id);render();},
- force:()=>{app.ui.force=true;render();},'all-days':()=>{app.ui.allDays=true;render();},
+ 'body-tab':v=>{app.ui.bodyTab=v;render();scrollTo(0,0);},'check-more':()=>{app.ui.check.more=!app.ui.check.more;render();},
+ force:()=>{app.ui.force=true;render();},month:v=>{if(v)app.ui.month=v;render();},'all-days':()=>{app.ui.allDays=true;render();},
  pain:()=>{app.ui.check.pain=!app.ui.check.pain;render();},
  sore:(v)=>{const s=app.ui.check.sore;if(s[v])delete s[v];else s[v]=2;render();},
- 'save-check':()=>{const u=app.ui.check;put('checkins',{id:'check-'+today(),date:today(),at:new Date().toISOString(),sleep:u.sleep,energy:Number(u.energy),stress:Number(u.stress),sore:u.sore.delt_ant?{...u.sore,delt_lat:2}:u.sore,pain:u.pain});app.ui.sheet=null;render();toast(brain().day.text);},
+ 'save-check':()=>{const u=app.ui.check,X={};for(const [k,l,lo,hi] of [['rhr','Battito a riposo',30,130],['hrv','Variabilità cardiaca',5,300]])if(String(u[k]??'').trim()){const v=num(u[k]);if(v===null||v<lo||v>hi)throw Error(l+': controlla il valore.');X[k]=v;}for(const k of ['alcohol','caffeine'])if(u[k]!=null)X[k]=Number(u[k]);put('checkins',{id:'check-'+today(),date:today(),at:new Date().toISOString(),sleep:u.sleep,energy:Number(u.energy),stress:Number(u.stress),sore:u.sore.delt_ant?{...u.sore,delt_lat:2}:u.sore,pain:u.pain,...X});app.ui.sheet=null;render();toast(brain().day.text);},
  start:v=>{$('#toast').classList.remove('on');unlockAudio();live.start(brain(),v,!!app.ui.short);app.ui.short=false;render();scrollTo(0,0);},
  'reveal-ok':()=>{app.ui.reveal=false;app.page='oggi';render();scrollTo(0,0);native?.askNotifications();reminders();},short:()=>{app.ui.short=!app.ui.short;render();},
  pick:(v,el)=>{const name=el.dataset.name;if(el.dataset.multi){const k=name.split('.'),a=k.reduce((o,x)=>o?.[x],app.ui)||[];setPath(name,a.includes(v)?a.filter(x=>x!==v):[...a,v]);}else setPath(name,v);render();}
@@ -125,7 +135,7 @@ const forms={
   const o=rows('food').find(x=>x.date===today()),e=[...(o?o.entries||[{at:'Prima',kcal:o.kcal,protein:o.protein||0}]:[]),{at:new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}),kcal:k,protein:p||0}];put('food',{...o,id:o?.id||'food-'+today(),date:today(),full:false,...sum(e)});app.ui.clear=true;render();},
  cardio:f=>{const m=num(f.get('minutes'));if(!m||m<1||m>400)throw Error('Inserisci i minuti fatti.');put('cardio',{id:'cardio-'+Date.now(),date:today(),minutes:m});toast('Cardio registrato.');render();}
 };
-Object.assign(actions,live.actions,bodyView.actions,setup.actions,offline.actions);Object.assign(forms,setup.forms);
+Object.assign(actions,live.actions,bodyView.actions,setup.actions,offline.actions);Object.assign(actions,markersView.actions);Object.assign(forms,setup.forms,markersView.forms);
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;const f=actions[el.dataset.act];if(!f)return;try{await f(el.dataset.value,el);}catch(err){if(!(err instanceof Error)||err.constructor!==Error)console.error(err);toast(err.message);}});
 document.addEventListener('submit',async e=>{e.preventDefault();const f=forms[e.target.dataset.form];if(f)try{await f(new FormData(e.target),e.target);}catch(err){toast(err.message);}});
 document.addEventListener('input',e=>{const p=e.target.dataset.input;if(!p)return;setPath(p,e.target.type==='range'?Number(e.target.value):e.target.value);if(e.target.type==='range')e.target.style.setProperty('--p',(e.target.value-e.target.min)/(e.target.max-e.target.min)*100+'%');const o=e.target.parentElement.querySelector('output');if(o)o.textContent=it(e.target.value)+' h';});

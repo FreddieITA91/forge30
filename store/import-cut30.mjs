@@ -104,12 +104,12 @@ export async function readCut30(buffer){
  const u=new Uint8Array(buffer);let tables;
  if(u[0]===0x50&&u[1]===0x4b)tables=await readXlsx(buffer,TABS);
  else{const s=new TextDecoder().decode(u),j=s.replace(/^\ufeff/,'').trimStart();
-  if(j[0]==='{'){const x=JSON.parse(j);if(x.app==='forge30')throw Error('Questa è una copia di Forge30: usa Ripristina.');tables=x.tables;}
+  if(j[0]==='{'){const x=JSON.parse(j);if(['hack30','forge30'].includes(x.app))throw Error('Questa è una copia di Hack30: usa Ripristina.');tables=x.tables;}
   else{const r=parseCsv(s),k=which(r[0]);if(k)tables={[k]:r};}}
  if(!tables||!TABS.some(k=>tables[k]))throw Error('Non trovo i dati di CUT30 in questo file.');return importBackup({tables});
 }
 const same=(a,b)=>{const c=x=>JSON.stringify(Object.keys(x).filter(k=>k!=='updated_at').sort().map(k=>[k,x[k]]));return c(a)===c(b);};
-/** Unisce al diario presente: si può ripetere quante volte si vuole senza doppioni e senza coprire ciò che è stato scritto in Forge30. */
+/** Unisce al diario presente: si può ripetere quante volte si vuole senza doppioni e senza coprire ciò che è stato scritto in Hack30. */
 export function mergeImport(state,r,now){
  const out={};
  for(const c of ['sets','sessions','measures','food','cardio']){const old=new Map((state[c]||[]).map(x=>[x.id,x])),mine=(state[c]||[]).filter(x=>!x.deleted&&x.src!=='cut30');out[c]=[];

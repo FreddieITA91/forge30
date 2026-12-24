@@ -14,7 +14,7 @@ export class GitHubStore{
  /** Rifiuta un repository pubblico: qui dentro ci sono dati sul corpo. */
  async check(){const r=await this.call('');if(r.private!==true)throw Error('Questo repository è pubblico. I dati sul tuo corpo vanno in un repository privato.');if(r.permissions&&!r.permissions.push)throw Error('Il token può solo leggere: serve anche la scrittura.');this.branch=r.default_branch||'main';return r;}
  async head(){const r=await this.call('/git/ref/heads/'+this.branch,{ok404:true});if(r)return r.object.sha;
-  await this.call('/contents/README.md',{method:'PUT',body:{message:'Inizializza archivio',content:enc('# Archivio Forge30\n\nDati personali di allenamento. Mantieni questo repository privato.\n')}});
+  await this.call('/contents/README.md',{method:'PUT',body:{message:'Inizializza archivio',content:enc('# Archivio Hack30\n\nDati personali di allenamento. Mantieni questo repository privato.\n')}});
   return (await this.call('/git/ref/heads/'+this.branch)).object.sha;}
  async pull(){const head=await this.head(),commit=await this.call('/git/commits/'+head),tree=await this.call('/git/trees/'+commit.tree.sha+'?recursive=1');if(tree.truncated)throw Error('Archivio troppo grande per una lettura unica.');
   const files=new Map();const entries=tree.tree.filter(e=>e.type==='blob'&&/^data\/.+\.json$/.test(e.path));

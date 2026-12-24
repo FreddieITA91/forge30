@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {profile} from './helpers.mjs';import {validateProfile,strategy,safety,navyBodyFat} from '../engine/profile.mjs';import {byId} from '../engine/exercises.mjs';import {planSets,nextSet,e1rm,strengthSeries,lastSession} from '../engine/progression.mjs';
-import {readiness,personalFactor,dayState,chooseSession} from '../engine/recovery.mjs';import {reviewWeek} from '../engine/review.mjs';import {buildPlan} from '../engine/planner.mjs';import {assess,adaptiveTdee,due} from '../engine/body.mjs';import {shift} from '../engine/util.mjs';
+import {readiness,personalFactor,dayState,chooseSession} from '../engine/recovery.mjs';import {reviewWeek} from '../engine/review.mjs';import {buildPlan} from '../engine/planner.mjs';import {assess,adaptiveTdee} from '../engine/body.mjs';import {shift} from '../engine/util.mjs';
 const D='2026-12-23',P=profile(),B=byId('bench'),I={ex:'bench',sets:3,reps:[5,8],rest:150};
 const S=(date,rows,ex='bench',o={})=>rows.map(([kg,reps,rir],i)=>({id:ex+date+i,ex,date,n:i+1,kg,reps,rir,...o}));
 const plan=(sets,o={})=>planSets({ex:B,item:I,sets,date:D,profile:P,rir:2,...o});
@@ -41,4 +41,3 @@ test('corpo: gli stati leggono peso, vita e forza insieme',()=>{const s=strategy
  assert.equal(assess({measures:[...W(0),...V(0)],sets:[],food:[],today:D,strategy:s,decisions:[{kind:'kcal',date:shift(D,-5),kcal:-100}]}).propose,null);
  assert.equal(a([...W(0),...V(0)],[],strategy(profile({age:16}))).propose,null);});
 test('dispendio reale: calorie meno variazione di peso, solo con dati sufficienti',()=>{const food=Array.from({length:20},(_,i)=>({id:'f'+i,date:shift(D,-1-i),kcal:2300})),r=adaptiveTdee({food,measures:W(-.5),today:D,formula:2700});assert.ok(r.ready&&Math.abs(r.tdee-2850)<40);assert.equal(adaptiveTdee({food:food.slice(0,5),measures:W(-.5),today:D,formula:2700}).ready,false);});
-test('misure in scadenza, mai richieste se i dati sul corpo sono spenti',()=>{assert.deepEqual(due([],D),['weight','waist']);assert.deepEqual(due([],D,true),[]);});

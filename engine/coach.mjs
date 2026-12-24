@@ -46,15 +46,15 @@ function bestDays(plan,free,n,share){let best=null;
 /**
  * facts: ciò che la persona dichiara. history: diario. previous: programma in corso. keep: stesso ciclo, cambia solo la struttura.
  */
-export function decide(facts,{today,sets=[],sessions=[],measures=[],photo=null,previous=null,adj=null,keep=false}={}){
+export function decide(facts,{today,sets=[],sessions=[],measures=[],photo=null,comp=null,previous=null,adj=null,strain=null,keep=false}={}){
  const since=previous?(previous.created>previous.start?shift(previous.start,7):previous.start):null,h=habits({sets,sessions,today,since}),free=[0,1,2,3,4,5,6].filter(d=>!(facts.blocked||[]).map(Number).includes(d));
  if(free.length<2)throw Error('Servono almeno due giorni possibili a settimana.');
  const level=LEVEL[facts.history]||facts.level;if(!level)throw Error('Dimmi da quanto ti alleni con i pesi');
  const base=validateProfile({...facts,level,goal:'ricomposizione',week:free.slice(0,2),minutes:60,priority:[]}),D=[];
  const last=k=>live(measures).filter(m=>m[k]).sort((a,b)=>a.date.localeCompare(b.date)).at(-1)?.[k];
- const navy=navyBodyFat({sex:base.sex,height:base.height,waist:last('waist')??photo?.waist,neck:last('neck'),hips:last('hips')??photo?.hips}),bf=navy?.mid??base.bodyfat??roughBodyFat(base);
- const g=decideGoal(base,bf,!!navy||base.bodyfat!==null),LG={ricomposizione:'Meno grasso e più muscolo insieme',dimagrimento:'Prima il grasso, senza perdere muscolo',massa:'Costruire muscolo'};
- D.push({k:'Obiettivo',v:LG[g.goal],why:g.why+(navy?'':' È una stima da peso e altezza: con vita e collo la preciso.'),e:'recomp'});
+ const navy=navyBodyFat({sex:base.sex,height:base.height,waist:last('waist')??photo?.waist,neck:last('neck'),hips:last('hips')??photo?.hips}),bf=comp?.mid??navy?.mid??base.bodyfat??roughBodyFat(base),known=!!comp||!!navy;
+ const g=decideGoal(base,bf,known||base.bodyfat!==null),LG={ricomposizione:'Meno grasso e più muscolo insieme',dimagrimento:'Prima il grasso, senza perdere muscolo',massa:'Costruire muscolo'};
+ D.push({k:'Obiettivo',v:LG[g.goal],why:g.why+(known?'':' È una stima da peso e altezza: con la vita, dal metro o dal body check, la preciso.'),e:'recomp'});
  // --- Frequenza: capacità di recupero, poi abitudini reali
  const real=h.weeks>=2?h.perWeek:null,recent=real??Number(facts.recent??1),band=recent<.5?0:recent<2.6?1:recent<4.6?3:5;
  const cap={principiante:4,intermedio:5,avanzato:6}[level],table={principiante:{0:3,1:3,3:3,5:4},intermedio:{0:3,1:4,3:4,5:5},avanzato:{0:4,1:4,3:5,5:6}}[level];
@@ -63,7 +63,7 @@ export function decide(facts,{today,sets=[],sessions=[],measures=[],photo=null,p
  if(previous&&(real!==null||keep)){const was=previous.sessions.length;
   if(real===null)n=was;
   else if(real<was*.75){n=clamp(Math.ceil(real),2,was);whyDays='Nelle ultime settimane hai fatto in media '+String(real).replace('.',',')+' sedute su '+was+'. Un programma completato rende più di uno perfetto lasciato a metà.';}
-  else if(!keep&&real>=was*.95&&h.weeks>=3&&coverage(previous)<1&&was<cap&&!brakes.length){n=was+1;whyDays='Hai completato tutto: sei pronto per una seduta in più.';}
+  else if(!keep&&real>=was*.95&&h.weeks>=3&&coverage(previous)<1&&was<cap&&!brakes.length){if(strain>=50){n=was;whyDays='Hai completato tutto, ma sonno e stress frenano il recupero: tengo '+was+' sedute.';}else{n=was+1;whyDays='Hai completato tutto: sei pronto per una seduta in più.';}}
   else n=was;}
  n=Math.min(n,free.length);
  // --- Volume di partenza: ciò che fai davvero +20% se c'è il diario, altrimenti livello e abitudine

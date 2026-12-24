@@ -1,4 +1,4 @@
-# Motore di Forge30
+# Motore di Hack30
 
 Funzioni pure in `engine/`, senza rete e senza AI: stessi dati, stessa decisione. Le fonti sono in `engine/science.mjs`.
 
@@ -13,6 +13,9 @@ Funzioni pure in `engine/`, senza rete e senza AI: stessi dati, stessa decisione
 | `review` | revisione settimanale del volume, scarico |
 | `body` | peso, vita e forza insieme, calorie, dispendio reale |
 | `photo` | dalla sagoma alle misure |
+| `composition` | grasso e massa magra stimati, confronto tra due body check |
+| `agenda` | calendario, giorni di pesata, scadenza del body check |
+| `markers` | freni al recupero, esami di laboratorio |
 
 ## Regole che non si toccano senza una ragione
 - Deficit massimo 500 kcal, mai sotto il metabolismo basale. Nessun deficit sotto i 18 anni, con BMI sotto 20, in gravidanza o con un disturbo alimentare.
@@ -43,10 +46,22 @@ Riceve un angolo per fotogramma. L'ampiezza si impara dalle ripetizioni della pe
 La camera è attiva solo per gli esercizi in cui il riconoscimento, provato su foto reali, separa inizio e fine del movimento.
 
 ## L'analisi della foto
-Altezza in pixel della sagoma ÷ altezza reale = scala. Fronte e lato danno larghezza e profondità della vita, da cui la circonferenza dell'ellisse. Se nella stessa settimana c'è una misura col metro, il rapporto tra le due corregge le foto successive. Non è un metodo validato e non è una misura del grasso.
+Altezza in pixel della sagoma ÷ altezza reale = scala. Fronte e lato danno larghezza e profondità della vita, da cui la circonferenza dell'ellisse. Se nella stessa settimana c'è una misura col metro, il rapporto tra le due corregge le foto successive. Le circonferenze da foto non sono un metodo validato. Con la camera l'app fa tre scatti e tiene la mediana.
+
+## La composizione
+Il grasso viene dalla RFM (vita e altezza), in media con la formula della Marina se è noto il collo. Il risultato è un intervallo di ±3,5-4 punti, un punto in più se la vita viene solo da foto mai tarate col metro. Il confronto tra due controlli usa la stessa formula e la stessa taratura; sotto 2 cm di vita o 0,5 kg di peso la differenza è "invariata". Cadenza (28 giorni, 42 in massa) e soglie sono regole di progetto.
+
+## I parametri e il cortisolo
+L'app **non stima il cortisolo**: senza un esame non si può. Segue i fattori collegati e li somma in un punteggio da 0 a 100: sonno e stress fino a 30 punti ciascuno, energia 20, battito 15, velocità del peso 15, proteine e alcol 12, variabilità e volume 10, caffè 6. Nessuna formula validata fa questa somma: i pesi sono nostri.
+- Servono 3 check-in in 7 giorni, altrimenti nessun punteggio.
+- Battito e variabilità valgono solo rispetto alla mediana personale delle settimane precedenti.
+- Da 50 in su: niente serie né sedute aggiunte, e basta un calo di forza in due muscoli per lo scarico.
+- Gli esami si confrontano solo con i limiti scritti sul referto, e solo a parità di unità. Non cambiano mai il programma: fuori dai limiti l'app rimanda al medico.
 
 ## Non ancora verificato
 - Uso reale in palestra: luce, inquadratura, persone sullo sfondo, durata della batteria.
 - Rapporto tra rallentamento misurato dalla camera e margine reale.
-- Precisione delle circonferenze da foto rispetto al metro.
+- Precisione delle circonferenze da foto rispetto al metro, e del grasso stimato rispetto a una DXA.
+- Pesi e soglie del punteggio di freno al recupero.
+- Promemoria di pesate e body check su un telefono reale.
 - Sincronizzazione con GitHub reale (provata solo contro un archivio simulato).

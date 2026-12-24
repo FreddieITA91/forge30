@@ -19,7 +19,7 @@ public class Alarms extends BroadcastReceiver {
     d.enableVibration(true);
     d.setVibrationPattern(new long[] {0, 250, 120, 250});
     d.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());
-    NotificationChannel m = new NotificationChannel(REMIND, "Promemoria allenamento", NotificationManager.IMPORTANCE_DEFAULT);
+    NotificationChannel m = new NotificationChannel(REMIND, "Promemoria", NotificationManager.IMPORTANCE_DEFAULT);
     n.createNotificationChannel(r);
     n.createNotificationChannel(d);
     n.createNotificationChannel(m);
@@ -59,27 +59,32 @@ public class Alarms extends BroadcastReceiver {
     n.cancel(ID_DONE);
   }
 
-  /** json: [{day:0..6 (0 = lunedì), hour, minute, title, text}] */
+  /** json: [{day:0..6 (0 = lunedì, ogni settimana) oppure date:"AAAA-MM-GG" (una volta), hour, minute, title, text}] */
   static void reminders(Context c, String json) {
     c.getSharedPreferences(PREFS, 0).edit().putString("reminders", json).apply();
     AlarmManager a = c.getSystemService(AlarmManager.class);
-    for (int d = 0; d < 7; d++) a.cancel(fire(c, REMIND, 100 + d, "", ""));
+    for (int d = 0; d < 30; d++) a.cancel(fire(c, REMIND, 100 + d, "", ""));
     try {
       JSONArray l = new JSONArray(json);
-      for (int i = 0; i < l.length(); i++) {
+      for (int i = 0; i < Math.min(30, l.length()); i++) {
         JSONObject o = l.getJSONObject(i);
-        int d = o.getInt("day");
-        if (d < 0 || d > 6) continue;
         Calendar k = Calendar.getInstance();
+        String[] date = o.optString("date").split("-");
+        if (date.length == 3) k.set(Integer.parseInt(date[0]), Integer.parseInt(date[1]) - 1, Integer.parseInt(date[2]));
         k.set(Calendar.HOUR_OF_DAY, o.getInt("hour"));
         k.set(Calendar.MINUTE, o.getInt("minute"));
         k.set(Calendar.SECOND, 0);
-        int now = (k.get(Calendar.DAY_OF_WEEK) + 5) % 7;
-        k.add(Calendar.DAY_OF_MONTH, (d - now + 7) % 7);
-        if (k.getTimeInMillis() <= System.currentTimeMillis() + 30000) k.add(Calendar.DAY_OF_MONTH, 7);
-        a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, k.getTimeInMillis(), fire(c, REMIND, 100 + d, o.getString("title"), o.getString("text")));
+        boolean gone = k.getTimeInMillis() <= System.currentTimeMillis() + 30000;
+        if (date.length == 3) { if (gone) continue; }
+        else {
+          int d = o.getInt("day");
+          if (d < 0 || d > 6) continue;
+          k.add(Calendar.DAY_OF_MONTH, (d - (k.get(Calendar.DAY_OF_WEEK) + 5) % 7 + 7) % 7);
+          if (k.getTimeInMillis() <= System.currentTimeMillis() + 30000) k.add(Calendar.DAY_OF_MONTH, 7);
+        }
+        a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, k.getTimeInMillis(), fire(c, REMIND, 100 + i, o.getString("title"), o.getString("text")));
       }
-    } catch (JSONException e) { /* elenco non valido: nessun promemoria */ }
+    } catch (JSONException | NumberFormatException e) { /* elenco non valido: nessun promemoria */ }
   }
 
   @Override public void onReceive(Context c, Intent i) {

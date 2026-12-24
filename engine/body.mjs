@@ -35,8 +35,3 @@ export function assess({measures,sets,food,today,strategy:s,decisions=[]}){
  }
  return {status,title,text,weight:{...w,pct,last:series(measures,'weight').at(-1)||null},waist:{...v,perWeek:waist,last:series(measures,'waist').at(-1)||null},strength,strengthCount:st.length,propose,locked,lastChange:last};
 }
-/** Cosa misurare oggi. */
-export function due(measures,today,hidden=false){
- const at=k=>series(measures,k).at(-1)?.date,out=[];const late=(k,n)=>!at(k)||days(at(k),today)>=n;
- if(!hidden&&late('weight',2))out.push('weight');if(!hidden&&late('waist',7))out.push('waist');return out;
-}

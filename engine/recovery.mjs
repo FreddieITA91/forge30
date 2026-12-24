@@ -21,9 +21,9 @@ export function personalFactor(sets,checkins){
  return out;
 }
 /** Check-in: sonno in ore, energia e stress 1–5. */
-export function dayState(c){
+export function dayState(c,signals=0){
  if(!c)return {level:'normale',score:null,rirPlus:0,ease:0,text:'Nessun check-in: seguo il programma.'};
- let s=100;if(c.sleep!=null)s-=Math.max(0,7-c.sleep)*9;if(c.energy!=null)s-=(3-c.energy)*12;if(c.stress!=null)s-=Math.max(0,c.stress-3)*8;s=clamp(Math.round(s),0,100);
+ let s=100;if(c.sleep!=null)s-=Math.max(0,7-c.sleep)*9;if(c.energy!=null)s-=(3-c.energy)*12;if(c.stress!=null)s-=Math.max(0,c.stress-3)*8;s=clamp(Math.round(s-signals),0,100);
  if(c.pain)return {level:'dolore',score:s,rirPlus:2,ease:1,text:'Hai segnalato dolore: salta i movimenti che lo provocano. Se dura più di qualche giorno, sentiti con un medico.'};
  if(s<60)return {level:'leggera',score:s,rirPlus:1,ease:1,text:'Recupero basso: una serie in meno per esercizio e più margine. La seduta vale lo stesso.'};
  if(s<80)return {level:'prudente',score:s,rirPlus:1,ease:0,text:'Recupero parziale: stesse serie, un po’ più lontano dal limite.'};
