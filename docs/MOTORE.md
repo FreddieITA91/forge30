@@ -14,7 +14,7 @@ Funzioni pure in `engine/`, senza rete e senza AI: stessi dati, stessa decisione
 | `body` | peso, vita e forza insieme, calorie, dispendio reale |
 | `photo` | dalla sagoma alle misure |
 | `composition` | grasso e massa magra stimati, confronto tra due body check |
-| `figure` | manichino 3D e differenze tra due controlli |
+| `figure` | contorno del corpo, livelli di misura e differenze tra due controlli |
 | `agenda` | calendario, giorni di pesata, scadenza del body check |
 | `markers` | freni al recupero, esami di laboratorio |
 
@@ -54,8 +54,8 @@ Altezza in pixel della sagoma ÷ altezza reale = scala. Fronte e lato danno larg
 ## La composizione
 Il grasso viene dalla RFM (vita e altezza), in media con la formula della Marina se è noto il collo. Il risultato è un intervallo di ±3,5-4 punti, un punto in più se la vita viene solo da foto mai tarate col metro. Il confronto tra due controlli usa la stessa formula e la stessa taratura; sotto 2 cm di vita o 0,5 kg di peso la differenza è "invariata". Cadenza (28 giorni, 42 in massa) e soglie sono regole di progetto.
 
-## Il manichino
-La foto lascia un contorno di soli numeri (`shape`): larghezze e profondità a dieci livelli del busto, larghezze di braccia e gambe, altezza delle articolazioni. `figure.mjs` ne ricava pile di ellissi raccordate tra loro, con la stessa topologia per ogni corpo: due controlli si confrontano punto per punto.
+## La scheda antropometrica
+La foto lascia un contorno di soli numeri (`shape`): larghezze e profondità a dieci livelli del busto, larghezze di braccia e gambe, altezza delle articolazioni. `figure.mjs` ne ricava pile di ellissi raccordate tra loro, con gli stessi punti per ogni corpo, e da quelle il contorno di fronte e di profilo. I tratti letti dalle foto sono pieni, gli altri tratteggiati. Le circonferenze col metro valgono per il controllo entro dieci giorni e si confrontano solo con altre prese col metro; le larghezze da foto solo con larghezze da foto.
 - Il busto si legge su 19 livelli (`U`). Di profilo il davanti e il dietro sono due linee separate (`pf`, `pb`): petto, pancia e curva della schiena non si ricavano più dal solo spessore. L'inclinazione del corpo si toglie, la curva resta.
 - Quattro scatti (`mergeFronts`, `mergeSides`): il braccio piegato che regge il telefono è escluso, e ogni braccio, spalla e fianco viene dallo scatto in cui era libero. La mano che regge il telefono dice anche se destra e sinistra sono scambiate dallo specchio.
 - Una foto sola si legge tre volte, ruotata di poco: vale la mediana.

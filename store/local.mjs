@@ -6,3 +6,4 @@ export const set=(k,v)=>run('kv','readwrite',s=>s.put(v,k));
 export const putPhoto=(id,blob)=>run('photos','readwrite',s=>s.put(blob,id));
 export const getPhoto=id=>run('photos','readonly',s=>s.get(id));
 export const delPhoto=id=>run('photos','readwrite',s=>s.delete(id));
+export const clearPhotos=()=>run('photos','readwrite',s=>s.clear());

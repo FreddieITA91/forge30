@@ -33,11 +33,11 @@ public class MainActivity extends Activity {
     super.onCreate(state);
     Alarms.channels(this);
     web = new WebView(this);
-    web.setBackgroundColor(0xFF0B0E11);
+    web.setBackgroundColor(0xFF0F1214);
     web.setOverScrollMode(View.OVER_SCROLL_NEVER);
     web.setVerticalScrollBarEnabled(false);
     FrameLayout root = new FrameLayout(this);
-    root.setBackgroundColor(0xFF0B0E11);
+    root.setBackgroundColor(0xFF0F1214);
     root.addView(web, new FrameLayout.LayoutParams(-1, -1));
     setContentView(root);
     if (Build.VERSION.SDK_INT >= 30) {

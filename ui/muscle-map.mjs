@@ -5,7 +5,7 @@ const BACK={trapezius:'trapezi',deltoids:'delt_post','upper-back':'dorsali',tric
 const mix=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
 const ramp=(s,v)=>{for(let i=1;i<s.length;i++)if(v<=s[i][0])return mix(s[i-1][1],s[i][1],(v-s[i-1][0])/(s[i][0]-s[i-1][0]));return s.at(-1)[1];};
 // Lavoro: acciaio che si scalda. Recupero: dal caldo al freddo, con grigio neutro nel mezzo.
-const EFFORT=[[0,'#343f48'],[.02,'#7c3a24'],[.55,'#ff6a2b'],[1,'#ffc14a']],RECOVERY=[[0,'#ff5a26'],[.35,'#e0702f'],[.62,'#6d7a82'],[.88,'#2ba793'],[1,'#33d6ba']];
+const EFFORT=[[0,'#343d44'],[.02,'#5f4033'],[.55,'#c96f4a'],[1,'#dcc08a']],RECOVERY=[[0,'#c96f4a'],[.35,'#a07a69'],[.62,'#6d7a82'],[.88,'#769a95'],[1,'#7fb5aa']];
 export const colour=(mode,v)=>ramp(mode==='effort'?EFFORT:RECOVERY,Math.max(0,Math.min(1,v)));
 const val=(values,m,mode)=>{const v=m==='delt_ant'?mode==='effort'?Math.max(values.delt_ant||0,values.delt_lat||0):Math.min(values.delt_ant??1,values.delt_lat??1):values[m];return v??(mode==='effort'?0:1);};
 /** Figure riusabili: una sola copia dei tracciati nella pagina, colori passati con variabili. */
