@@ -88,7 +88,7 @@ export function reminders(){
   for(const s of P.sessions)L.push({day:s.day,hour:Math.floor(t/60),minute:t%60,title:'Oggi: '+s.name,text:'Circa '+s.minutes+' minuti, '+s.items.reduce((n,i)=>n+i.sets,0)+' serie. Il programma è pronto.'});
   if(!hid)for(const d of weighDays(P))L.push({day:d,hour:7,minute:30,title:'Pesata a digiuno',text:'Salta se l’hai già fatta. Un tocco e la registri.'});
   // Se il body check di oggi è già passato d'orario, l'avviso torna domani finché non è fatto.
-  if(N)L.push({date:N.due&&D.getHours()>=8?shift(b.t,1):N.date,hour:7,minute:45,title:N.first?'Primo body check':'Oggi body check',text:'Prima di mangiare e di allenarti: peso e due foto allo specchio.'});}
+  if(N)L.push({date:N.due&&D.getHours()>=8?shift(b.t,1):N.date,hour:7,minute:45,title:N.first?'Primo body check':'Oggi body check',text:'Prima di mangiare e di allenarti: peso e quattro scatti allo specchio.'});}
  native.reminders(JSON.stringify(L));
 }
 /** Il coach decide e salva: profilo regolato più programma. fresh: come se fosse il primo (dopo l'importazione dello storico). */

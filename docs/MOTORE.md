@@ -56,6 +56,12 @@ Il grasso viene dalla RFM (vita e altezza), in media con la formula della Marina
 
 ## Il manichino
 La foto lascia un contorno di soli numeri (`shape`): larghezze e profondità a dieci livelli del busto, larghezze di braccia e gambe, altezza delle articolazioni. `figure.mjs` ne ricava pile di ellissi raccordate tra loro, con la stessa topologia per ogni corpo: due controlli si confrontano punto per punto.
+- Il busto si legge su 19 livelli (`U`). Di profilo il davanti e il dietro sono due linee separate (`pf`, `pb`): petto, pancia e curva della schiena non si ricavano più dal solo spessore. L'inclinazione del corpo si toglie, la curva resta.
+- Quattro scatti (`mergeFronts`, `mergeSides`): il braccio piegato che regge il telefono è escluso, e ogni braccio, spalla e fianco viene dallo scatto in cui era libero. La mano che regge il telefono dice anche se destra e sinistra sono scambiate dallo specchio.
+- Una foto sola si legge tre volte, ruotata di poco: vale la mediana.
+- `tidy` scarta ciò che un corpo non può essere: oltre il 20% tra i due arti, spalle oltre 1,8 volte la vita. Soglie di progetto.
+- A mezzo busto la scala viene da testa e collo ed è approssimata: si usano le forme, i centimetri li dà il metro.
+- La pagina dice quanta parte del contorno è letta e quanta è stimata.
 - I livelli coperti da un braccio si interpolano da quelli vicini; testa, mani e piedi sono standard.
 - La circonferenza della vita disegnata coincide sempre con quella mostrata, già tarata col metro.
 - Lo scheletro è la mediana di tutti i controlli: cambia ciò che sta sopra, non le ossa.

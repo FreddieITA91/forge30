@@ -10,6 +10,7 @@ App Android che costruisce il programma sui parametri di chi si allena, lo segue
 - **Correzione dopo ogni serie**: carico, ripetizioni e recupero della successiva.
 - **Body check con foto**: ogni 4 settimane (6 in fase di massa) stima grasso e massa magra, li confronta con l'ultima volta e dice "invariato" se la differenza sta nell'errore.
 - **Manichino digitale** (Progressi → Fisico): una figura 3D costruita dalle misure delle foto. Si scorre tra i body check e si vede il precedente sovrapposto all'attuale, con zone, percentuali e proporzioni.
+- **Body check allo specchio** con il telefono in mano: due scatti di fronte cambiando mano, due di profilo. Le foto storte si raddrizzano; il braccio che regge il telefono non si misura.
 - **Calendario**: allenamenti fatti, previsti e saltati, giorni di pesata, vita e body check, con i promemoria sul telefono.
 - **Parametri**: sonno, stress, energia, battito, variabilità cardiaca, velocità del peso, proteine, volume, alcol e caffè. Dicono che cosa frena il recupero e correggono il programma. Gli esami del sangue, cortisolo compreso, si trascrivono dal referto.
 - **Basi scientifiche** consultabili nell'app, con il grado di certezza di ogni regola (`engine/science.mjs`).

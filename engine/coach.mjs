@@ -70,7 +70,7 @@ export function decide(facts,{today,sets=[],sessions=[],measures=[],photo=null,c
  const load=round(clamp({0:.75,1:.9,3:1,5:1.1}[band]*(base.sleep<6?.9:1),.65,1.15),2);let start=adj?{...adj}:{};
  if(!previous&&real!==null)for(const m of Object.keys(MUSCLES)){const t=targetBase(level,m)*load,v=h.volume[m];if(v>=4)start[m]=Math.round(clamp(v*1.2,t*.8,t*1.35)-t);}
  // --- Priorità: dove il corpo è indietro
- const idx=strengthIndex(base),pr=[];if(base.sex==='m'&&photo?.taper&&photo.taper<1.32)pr.push('dorsali','delt_lat');
+ const idx=strengthIndex(base),pr=[];if(base.sex==='m'&&photo?.taper&&photo.taper>=1.05&&photo.taper<1.32)pr.push('dorsali','delt_lat');
  const ks=Object.keys(idx.by);if(ks.length>=2){const mid=mean(Object.values(idx.by)),M={bench:'petto',squat:'quadricipiti',rdl:'femorali'};for(const k of ks)if(idx.by[k]<mid*.85)pr.push(M[k]);}
  const priority=[...new Set(pr)].slice(0,3);
  const make=(week,minutes)=>{const p=validateProfile({...base,level,goal:g.goal,week,minutes,priority,load,strength:idx.all});return {p,plan:buildPlan(p,{today,previous,adj:start,keep})};};
