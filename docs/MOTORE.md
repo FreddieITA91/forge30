@@ -14,6 +14,7 @@ Funzioni pure in `engine/`, senza rete e senza AI: stessi dati, stessa decisione
 | `body` | peso, vita e forza insieme, calorie, dispendio reale |
 | `photo` | dalla sagoma alle misure |
 | `composition` | grasso e massa magra stimati, confronto tra due body check |
+| `figure` | manichino 3D e differenze tra due controlli |
 | `agenda` | calendario, giorni di pesata, scadenza del body check |
 | `markers` | freni al recupero, esami di laboratorio |
 
@@ -34,6 +35,8 @@ Chiede corpo, storia, vita quotidiana, giorni impossibili, attrezzi e salute. Da
 - **Volume**: serie reali del diario più il 20% se c'è uno storico, altrimenti esperienza e ritmo recente.
 - **Priorità**: rapporto spalle/vita da foto e squilibri tra i carichi dichiarati.
 
+Senza misure il programma di partenza usa peso, statura, età e risposte: il grasso viene da una formula sul BMI, che può sbagliare molto. `calibrate` in `ui/app.mjs` rifà la decisione al primo body check: se non ci sono ancora allenamenti rigenera il programma, altrimenti tiene gli esercizi.
+
 Ogni settimana (`autoCoach` in `ui/app.mjs`) corregge volume, scarico e calorie. Se la costanza scende sotto il 75% riduce i giorni; se è piena per almeno tre settimane, a fine ciclo ne aggiunge uno.
 Le soglie sono regole di progetto: nessuno studio prescrive il programma di una singola persona.
 
@@ -50,6 +53,15 @@ Altezza in pixel della sagoma ÷ altezza reale = scala. Fronte e lato danno larg
 
 ## La composizione
 Il grasso viene dalla RFM (vita e altezza), in media con la formula della Marina se è noto il collo. Il risultato è un intervallo di ±3,5-4 punti, un punto in più se la vita viene solo da foto mai tarate col metro. Il confronto tra due controlli usa la stessa formula e la stessa taratura; sotto 2 cm di vita o 0,5 kg di peso la differenza è "invariata". Cadenza (28 giorni, 42 in massa) e soglie sono regole di progetto.
+
+## Il manichino
+La foto lascia un contorno di soli numeri (`shape`): larghezze e profondità a dieci livelli del busto, larghezze di braccia e gambe, altezza delle articolazioni. `figure.mjs` ne ricava pile di ellissi raccordate tra loro, con la stessa topologia per ogni corpo: due controlli si confrontano punto per punto.
+- I livelli coperti da un braccio si interpolano da quelli vicini; testa, mani e piedi sono standard.
+- La circonferenza della vita disegnata coincide sempre con quella mostrata, già tarata col metro.
+- Lo scheletro è la mediana di tutti i controlli: cambia ciò che sta sopra, non le ossa.
+- Caldo = cresciuto, verde acqua = ridotto, grigio = dentro l'errore (spalle e torace 1,5 cm, vita e fianchi 2, cosce 0,8, braccia e polpacci 0,6: soglie di progetto).
+- Il guscio di confronto può ingrandire le differenze reali fino a 4 volte, e la schermata dice di quanto. La figura piena e i numeri restano in scala vera.
+- Una larghezza che cresce non dice se è muscolo o grasso.
 
 ## I parametri e il cortisolo
 L'app **non stima il cortisolo**: senza un esame non si può. Segue i fattori collegati e li somma in un punteggio da 0 a 100: sonno e stress fino a 30 punti ciascuno, energia 20, battito 15, velocità del peso 15, proteine e alcol 12, variabilità e volume 10, caffè 6. Nessuna formula validata fa questa somma: i pesi sono nostri.

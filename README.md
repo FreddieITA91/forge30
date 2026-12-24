@@ -3,12 +3,13 @@
 App Android che costruisce il programma sui parametri di chi si allena, lo segue ripetizione per ripetizione e lo corregge con i risultati. Nasce da [CUT30](https://github.com/FreddieITA91/CUT30), di cui riprende regole e dati.
 
 ## Cosa fa
-- **Il coach decide**: chiede solo fatti (corpo, storia, giornate, attrezzi, salute) e sceglie obiettivo, giorni, durata, volume e priorità, spiegando perché. Poi si corregge da solo su risultati e abitudini.
+- **Il coach decide**: chiede solo fatti (corpo, storia, giornate, attrezzi, salute) e sceglie obiettivo, giorni, durata, volume e priorità, spiegando perché. Il primo programma è un'ipotesi e lo dichiara: dice che cosa è misurato, dichiarato o stimato, e si ricalibra appena arriva il primo body check. Poi si corregge da solo su risultati e abitudini.
 - **Sfida in sicurezza**: record da battere a ogni esercizio e ultima serie al limite tecnico, solo dove è sicuro.
 - **Rotazione dinamica**: propone la seduta con i muscoli più pronti; a ogni ciclo cambia i complementari e tiene i principali.
 - **Assistenza sulla ripetizione**: la camera conta, controlla ampiezza e discesa, misura il rallentamento e avvisa quando chiudere. In alternativa, ritmo a voce.
 - **Correzione dopo ogni serie**: carico, ripetizioni e recupero della successiva.
 - **Body check con foto**: ogni 4 settimane (6 in fase di massa) stima grasso e massa magra, li confronta con l'ultima volta e dice "invariato" se la differenza sta nell'errore.
+- **Manichino digitale** (Progressi → Fisico): una figura 3D costruita dalle misure delle foto. Si scorre tra i body check e si vede il precedente sovrapposto all'attuale, con zone, percentuali e proporzioni.
 - **Calendario**: allenamenti fatti, previsti e saltati, giorni di pesata, vita e body check, con i promemoria sul telefono.
 - **Parametri**: sonno, stress, energia, battito, variabilità cardiaca, velocità del peso, proteine, volume, alcol e caffè. Dicono che cosa frena il recupero e correggono il programma. Gli esami del sangue, cortisolo compreso, si trascrivono dal referto.
 - **Basi scientifiche** consultabili nell'app, con il grado di certezza di ogni regola (`engine/science.mjs`).
