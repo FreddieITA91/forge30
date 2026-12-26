@@ -60,6 +60,8 @@ La foto lascia un contorno di soli numeri (`shape`): larghezze e profondità a d
 - Quattro scatti (`mergeFronts`, `mergeSides`): il braccio piegato che regge il telefono è escluso, e ogni braccio, spalla e fianco viene dallo scatto in cui era libero. La mano che regge il telefono dice anche se destra e sinistra sono scambiate dallo specchio.
 - Una foto sola si legge tre volte, ruotata di poco: vale la mediana.
 - `tidy` scarta ciò che un corpo non può essere: oltre il 20% tra i due arti, spalle oltre 1,8 volte la vita. Soglie di progetto.
+- Raddrizzando, il riquadro si allarga: nessun bordo viene tagliato. Se la testa tocca il bordo, la cima si stima da occhi e orecchie (rapporto 1,62 ± 0,08 su foto di persone in piedi) e la pagina lo dice.
+- Dopo la lettura la zona tra bacino e metà coscia si riduce a pochi pixel e si ridisegna sfocata (`veilArea`). Si salva solo questa copia, che non viene più riletta: la copertura sposta i punti delle anche.
 - A mezzo busto la scala viene da testa e collo ed è approssimata: si usano le forme, i centimetri li dà il metro.
 - La pagina dice quanta parte del contorno è letta e quanta è stimata.
 - I livelli coperti da un braccio si interpolano da quelli vicini; testa, mani e piedi sono standard.

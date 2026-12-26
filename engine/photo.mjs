@@ -11,20 +11,26 @@ const HALF={sh:.183,hp:.478};
 const steady=(a,k=3)=>a.map((v,i)=>{if(v===null)return null;const n=a.slice(Math.max(0,i-2),i+3).filter(x=>x!==null);return Math.abs(v-median(n))>k?null:v;});
 /** Inclinazione del corpo nella foto, in gradi: tenendo il telefono in mano la foto viene quasi sempre storta. */
 export function tiltOf(lm,W,H){const m=(i,j)=>({x:(lm[i].x+lm[j].x)/2*W,y:(lm[i].y+lm[j].y)/2*H}),v=i=>lm[i].visibility??1,s=m(11,12),h=m(23,24),a=m(27,28),L=Math.hypot(h.x-s.x,h.y-s.y),low=v(27)>=.4&&v(28)>=.4&&lm[27].y<=1&&lm[28].y<=1&&Math.hypot(a.x-h.x,a.y-h.y)>L*.9?a:h;return Math.atan2(low.x-s.x,low.y-s.y)*180/Math.PI;}
-/** mask: valori 0–1, riga per riga. lm: 33 punti normalizzati. */
-export function analyseSilhouette({mask,width:W,height:H,landmarks:lm,heightCm,view}){
+/** Cima della testa ricavata da occhi e orecchie. Rapporto misurato su foto di persone in piedi: 1,62 ± 0,08. */
+const crown=(P,sh)=>sh.y-1.62*(sh.y-mean([2,5,7,8].map(i=>P[i].y)));
+/** Zona da coprire nelle foto, tra bacino e metà coscia. Punti in pixel; larga apposta, perché col bacino tagliato i punti delle anche sono incerti. */
+export function veilArea(lm,W,H){const P=lm.map(p=>({x:p.x*W,y:p.y*H,v:p.visibility??1})),sh=mid(P[11],P[12]),hp=mid(P[23],P[24]),a=Math.abs(hp.y-sh.y),b=Math.max(0,sh.y-crown(P,sh))*(HALF.hp-HALF.sh)/HALF.sh,big=Math.max(a,b),low=[a,b].filter(v=>v>big*.6),small=Math.min(...low),side=Math.abs(P[11].x-P[12].x)<big*.4,nose=Math.sign(P[0].x-(P[7].x+P[8].x)/2)||1;
+ if(!(big>H*.05))return null;const top=sh.y+small*.93,bottom=sh.y+big*1.58;return {x:hp.x+(side?nose*big*.1:0),y:(top+bottom)/2,rx:big*(side?.42:.25),ry:(bottom-top)/2};}
+/** mask: valori 0–1, riga per riga. lm: 33 punti normalizzati. rim(x,y): distanza dal bordo della foto vera, negativa fuori (dopo la rotazione attorno resta del nero). */
+export function analyseSilhouette({mask,width:W,height:H,landmarks:lm,heightCm,view,rim=(x,y)=>Math.min(y,H-1-y)}){
  const side=view==='lato',issues=[],P=lm.map(p=>({x:p.x*W,y:p.y*H,v:p.visibility??1})),on=(x,y)=>{x=Math.round(x);y=Math.round(y);return x>=0&&y>=0&&x<W&&y<H&&mask[y*W+x]>.5;},no=t=>({ok:false,issues:[t]});
- if([0,11,12,23,24].some(i=>P[i].v<.4||P[i].y<0||P[i].y>H))return no('Inquadra almeno dalla testa al bacino, meglio fino ai piedi.');
+ if([0,11,12,23,24].some(i=>P[i].v<.4||rim(P[i].x,P[i].y)<-1))return no('Inquadra almeno dalla testa al bacino, meglio fino ai piedi.');
  const sh=mid(P[11],P[12]),kn=mid(P[25],P[26]),an=mid(P[27],P[28]);let hp=mid(P[23],P[24]),torso=hp.y-sh.y;
  if(torso<H*.08)return no('Stai in piedi, dritto, davanti allo specchio.');
  // Senza caviglie la foto è a mezzo busto: le forme si leggono, la scala è approssimata.
- const half=[27,28].some(i=>P[i].v<.4||P[i].y>H)||an.y-hp.y<torso*.9;
- let top=null,bottom=null;const reach=torso*.45;
- for(let y=0;y<sh.y&&top===null;y++){let n=0;for(let x=P[0].x-reach;x<=P[0].x+reach;x++)if(on(x,y))n++;if(n>=3)top=y;}
- if(!half)for(let y=H-1;y>an.y&&bottom===null;y--){let n=0;for(let x=Math.min(P[27].x,P[28].x)-reach;x<=Math.max(P[27].x,P[28].x)+reach;x++)if(on(x,y))n++;if(n>=3)bottom=y;}
+ const half=[27,28].some(i=>P[i].v<.4||rim(P[i].x,P[i].y)<-1)||an.y-hp.y<torso*.9;
+ let top=null,bottom=null,tx=0,bx=0;const reach=torso*.45;
+ for(let y=0;y<sh.y&&top===null;y++){let n=0,q=0;for(let x=P[0].x-reach;x<=P[0].x+reach;x++)if(on(x,y)){n++;q+=x;}if(n>=3){top=y;tx=q/n;}}
+ if(!half)for(let y=H-1;y>an.y&&bottom===null;y--){let n=0,q=0;for(let x=Math.min(P[27].x,P[28].x)-reach;x<=Math.max(P[27].x,P[28].x)+reach;x++)if(on(x,y)){n++;q+=x;}if(n>=3){bottom=y;bx=q/n;}}
  if(top===null||!half&&(bottom===null||bottom-top<H*.35)||half&&sh.y-top<H*.06)return no('Non distinguo bene la figura: serve più luce o uno sfondo più semplice.');
- if(top<=1){if(half)return no('La testa è tagliata: inquadrala tutta, mi serve per la scala.');issues.push('La testa tocca il bordo: allontanati un poco.');}
- if(!half){if(bottom>=H-2)issues.push('I piedi toccano il bordo: allontanati un poco.');if(bottom-top<H*.55)issues.push('Sei lontano: avvicinati per una misura più precisa.');}
+ // Testa al bordo: la cima si ricava da occhi e orecchie. Serve solo per la scala, quindi non è un motivo per rifiutare la foto.
+ if(rim(tx,top)<=2){if([2,5].some(i=>rim(P[i].x,P[i].y)<0))return no('Gli occhi sono fuori dalla foto: inquadra almeno il viso.');top=Math.min(top,crown(P,sh));issues.push('La testa tocca il bordo: ho stimato la cima. Se puoi, allontanati un poco.');}
+ if(!half){if(rim(bx,bottom)<=2)issues.push('I piedi toccano il bordo: allontanati un poco.');if(bottom-top<H*.55)issues.push('Sei lontano: avvicinati per una misura più precisa.');}
  const cm=half?heightCm*HALF.sh/(sh.y-top):heightCm/(bottom-top);
  // Con le gambe tagliate le anche riconosciute sono inaffidabili: si ricavano dalla scala.
  if(half){torso=heightCm*(HALF.hp-HALF.sh)/cm;hp={x:sh.x+(hp.x-sh.x)*Math.min(1.5,torso/(hp.y-sh.y)),y:sh.y+torso};}

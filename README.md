@@ -20,7 +20,7 @@ App Android che costruisce il programma sui parametri di chi si allena, lo segue
 |---|---|
 | Codice dell'app | questo repository |
 | Diario, misure, programmi | un **secondo repository, privato**, un file JSON al mese per raccolta |
-| Foto e token | solo sul telefono; le foto si possono cancellare subito dopo la lettura, le misure restano |
+| Foto e token | solo sul telefono; le foto si possono cancellare subito dopo la lettura, le misure restano. L'inguine viene sfocato prima di mostrarle e salvarle |
 
 L'app rifiuta di sincronizzare con un repository pubblico. Il riconoscimento del corpo gira sul telefono (MediaPipe, incluso in `vendor/`).
 

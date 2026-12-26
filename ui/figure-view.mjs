@@ -4,7 +4,7 @@ import {evolution,build,drawing,bust,between,stance,delta,span,missingShapes} fr
 import {tidy,READING} from '../engine/photo.mjs';
 import {change} from '../engine/composition.mjs';
 import {next,when} from './calendar.mjs';
-import {reread,photoButton} from './body-view.mjs';
+import {reread,photoButton,coverOld} from './body-view.mjs';
 import {h,it,signed,dayName,icon,spark} from './kit.mjs';
 const day=(d,o={day:'numeric',month:'short'})=>dayName(d,o),ui=()=>app.ui.fig||={x:null,base:'prima',view:'fronte'},still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 let E=[],strength=null,shown='',st=null,anim=0;
@@ -71,8 +71,8 @@ export function view(b){
 }
 let filling=false;const gone=new Set();
 /** Body check fatti prima di questa versione: rileggo le foto rimaste sul telefono per ricavarne la sagoma. */
-async function backfill(){if(filling)return;const L=missingShapes(rows('photos')).filter(p=>p.kept!==false&&!gone.has(p.id));if(!L.length)return;filling=true;let n=0;
- try{for(const p of L){const s=await reread(p).catch(e=>{console.warn(e);return undefined;});if(s===undefined){gone.add(p.id);continue;}const now=rows('photos').find(x=>x.id===p.id);if(now){put('photos',s?{...now,...s,v:READING}:{...now,m:tidy(now.m),shape:now.shape??null,v:READING});if(s)n++;}}}finally{filling=false;}
+async function backfill(){if(filling)return;const L=missingShapes(rows('photos')).filter(p=>p.kept!==false&&!p.veil/* La copertura sposta i punti delle anche: una copia coperta non si rilegge, valgono le misure prese dall’originale. */&&!gone.has(p.id));filling=true;let n=0;
+ try{for(const p of L){const s=await reread(p).catch(e=>{console.warn(e);return undefined;});if(s===undefined){gone.add(p.id);continue;}const now=rows('photos').find(x=>x.id===p.id);if(now){put('photos',s?{...now,...s,v:READING}:{...now,m:tidy(now.m),shape:now.shape??null,v:READING});if(s)n++;}}await coverOld();}finally{filling=false;}
  if(n&&$('#figslot')){render();toast(n===1?'Ho riletto la foto che avevi già con il nuovo metodo.':'Ho riletto le '+n+' foto che avevi già con il nuovo metodo.');}}
 export function after(){cancelAnimationFrame(anim);anim=0;if(!$('#figslot'))return;const s=$('#figtime');if(s){s.addEventListener('input',()=>{cancelAnimationFrame(anim);anim=0;ui().x=Number(s.value);refresh();});s.addEventListener('change',()=>glide(Math.round(Number(s.value))));}refresh(true);backfill();}
 export const actions={'fig-view':v=>{ui().view=v;render();},'fig-go':v=>glide(Number(v)),'fig-play':()=>{ui().x=0;refresh(true);glide(E.length-1);},'fig-base':v=>{ui().base=v;render();},'progress-tab':v=>{app.ui.progressTab=v;app.ui.sheet=null;app.page='progressi';render();scrollTo(0,0);}};
