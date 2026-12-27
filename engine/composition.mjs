@@ -30,7 +30,7 @@ export function checks({profile:p,measures,photos,today}){
  const now=current({profile:p,measures,photos,today});if(!now)return [];const m=live(measures),{factor}=photoFactor(live(photos),m),out=new Map();
  for(const x of live(photos).filter(x=>x.date<=today).sort((a,b)=>a.id.localeCompare(b.id))){const tape=near(m.filter(y=>y.waist),x.date,3)[0]?.waist,waist=tape??(x.m?.waist?x.m.waist/(x.factor||1)*factor:null);if(!waist)continue;
   const r=rfm({...p,waist});if(r===null)continue;const bf=r+now.shift,weight=weightAt(m,x.date),fat=weight?weight*bf/100:null;
-  out.set(x.date,{id:x.id,date:x.date,waist:round(waist,1),bf:round(bf,1),weight,fat:fat===null?null:round(fat,1),lean:fat===null?null:round(weight-fat,1),height:p.height});}
+  out.set(x.date,{id:x.id,date:x.date,waist:round(waist,1),bf:round(bf,1),weight,fat:fat===null?null:round(fat,1),lean:fat===null?null:round(weight-fat,1),err:now.err,height:p.height});}
  return [...out.values()].sort(byDate);
 }
 /** Cambia solo ciò che supera l'errore di misura. strength: variazione % della forza nelle ultime settimane. */

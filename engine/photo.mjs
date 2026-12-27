@@ -7,6 +7,8 @@ const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2}),lerp=(a,b,t)=>({x:a.x+(b.x-a.x)
 export const U=Array.from({length:19},(_,i)=>round(.12+i*.06,2));
 /** Quota di spalle e anche, dalla cima della testa: serve solo per dare la scala a una foto a mezzo busto. */
 const HALF={sh:.183,hp:.478};
+/** Quota delle caviglie riconosciute, dalla cima della testa. */
+const ANKLE=.945;
 /** Un punto isolato che salta di 3 cm rispetto ai vicini non è il corpo: è il telefono, una mano o lo sfondo. */
 const steady=(a,k=3)=>a.map((v,i)=>{if(v===null)return null;const n=a.slice(Math.max(0,i-2),i+3).filter(x=>x!==null);return Math.abs(v-median(n))>k?null:v;});
 /** Inclinazione del corpo nella foto, in gradi: tenendo il telefono in mano la foto viene quasi sempre storta. */
@@ -31,7 +33,8 @@ export function analyseSilhouette({mask,width:W,height:H,landmarks:lm,heightCm,v
  // Testa al bordo: la cima si ricava da occhi e orecchie. Serve solo per la scala, quindi non è un motivo per rifiutare la foto.
  if(rim(tx,top)<=2){if([2,5].some(i=>rim(P[i].x,P[i].y)<0))return no('Gli occhi sono fuori dalla foto: inquadra almeno il viso.');top=Math.min(top,crown(P,sh));issues.push('La testa tocca il bordo: ho stimato la cima. Se puoi, allontanati un poco.');}
  if(!half){if(rim(bx,bottom)<=2)issues.push('I piedi toccano il bordo: allontanati un poco.');if(bottom-top<H*.55)issues.push('Sei lontano: avvicinati per una misura più precisa.');}
- const cm=half?heightCm*HALF.sh/(sh.y-top):heightCm/(bottom-top);
+ // La scala si ferma alle caviglie: la punta dei piedi è più vicina all'obiettivo e allungherebbe la figura del 3-6% (prova su corpi 3D di misure note).
+ const cm=half?heightCm*HALF.sh/(sh.y-top):heightCm*ANKLE/(an.y-top);
  // Con le gambe tagliate le anche riconosciute sono inaffidabili: si ricavano dalla scala.
  if(half){torso=heightCm*(HALF.hp-HALF.sh)/cm;hp={x:sh.x+(hp.x-sh.x)*Math.min(1.5,torso/(hp.y-sh.y)),y:sh.y+torso};}
  // Verifica della posa: di fronte le spalle sono larghe quanto il busto è alto, di lato quasi si sovrappongono.
@@ -117,7 +120,9 @@ export function mergeSides(list){const L=list.filter(r=>r?.ok);if(!L.length)retu
 /** Toglie ciò che un corpo non può essere: quasi sempre è il braccio con il telefono, un abito o la posa. */
 export function tidy(m){if(!m)return m;const o={...m};delete o.shL;delete o.shR;for(const k of ['arm','thigh','calf']){const a=o[k+'L'],b=o[k+'R'];if(a&&b&&Math.abs(a-b)/mean([a,b])>.2){delete o[k+'L'];delete o[k+'R'];}}if(o.taper&&(o.taper>1.8||o.taper<1.05)){delete o.taper;delete o.shoulders;}return o;}
 /** Versione della lettura: le foto più vecchie vengono rilette sul telefono. */
-export const READING=2;
+export const READING=3;
+/** Controlli a corpo intero letti con la vecchia scala testa-piedi: stessi numeri, riportati alla scala nuova. */
+export function rescale(p,k=1.04){if(p.v!==2||p.deleted)return p;if(!p.m||p.m.half)return {...p,v:READING};const n=v=>typeof v==='number'?round(v*k,1):Array.isArray(v)?v.map(n):v,keep=new Set(['taper','tilt','y']),all=o=>o&&Object.fromEntries(Object.entries(o).map(([q,v])=>[q,keep.has(q)?v:n(v)]));const f=p.factor&&p.factor!==1?{factor:round(p.factor/k,3)}:{},m=all(p.m);/* Una vita già tarata sul metro resta quella. */if(f.factor&&p.m.waist)m.waist=p.m.waist;return {...p,m,shape:all(p.shape),...f,v:READING};}
 /** Unisce fronte e lato. factor: correzione personale imparata dal metro da sarta. */
 export function combine(front,side,factor=1){
  if(!front?.ok||front.m.waist==null)return null;const r={...front.m};delete r.waist;delete r.hips;r.waistWidth=front.m.waist;r.hipWidth=front.m.hips;

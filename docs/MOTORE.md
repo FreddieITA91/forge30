@@ -15,6 +15,7 @@ Funzioni pure in `engine/`, senza rete e senza AI: stessi dati, stessa decisione
 | `photo` | dalla sagoma alle misure |
 | `composition` | grasso e massa magra stimati, confronto tra due body check |
 | `figure` | contorno del corpo, livelli di misura e differenze tra due controlli |
+| `mesh` | modello 3D dalle stesse sezioni |
 | `agenda` | calendario, giorni di pesata, scadenza del body check |
 | `markers` | freni al recupero, esami di laboratorio |
 
@@ -49,7 +50,20 @@ Riceve un angolo per fotogramma. L'ampiezza si impara dalle ripetizioni della pe
 La camera è attiva solo per gli esercizi in cui il riconoscimento, provato su foto reali, separa inizio e fine del movimento.
 
 ## L'analisi della foto
-Altezza in pixel della sagoma ÷ altezza reale = scala. Fronte e lato danno larghezza e profondità della vita, da cui la circonferenza dell'ellisse. Se nella stessa settimana c'è una misura col metro, il rapporto tra le due corregge le foto successive. Le circonferenze da foto non sono un metodo validato. Con la camera l'app fa tre scatti e tiene la mediana.
+La scala viene dalla distanza tra cima della testa e caviglie (94,5% dell'altezza). Fino alla 1.4 si arrivava alla punta dei piedi, che è più vicina alla camera: su corpi 3D di misure note le larghezze uscivano dal 3 al 6% troppo piccole. Le letture precedenti a corpo intero vengono convertite una volta sola (`rescale`, +4%). Fronte e lato danno larghezza e profondità della vita, da cui la circonferenza dell'ellisse. Se nella stessa settimana c'è una misura col metro, il rapporto tra le due corregge le foto successive. Le circonferenze da foto non sono un metodo validato. Con la camera l'app fa tre scatti e tiene la mediana.
+
+Lo scan (`ui/scan.mjs`) mette le pose in fila: spiega, conta, scatta, legge e, se una foto non va, dice perché e riprova fino a tre volte. Con il telefono in mano le pose sono quattro, due di fronte cambiando mano e due di profilo; con il telefono appoggiato, o tenuto da un'altra persona, ne bastano tre.
+
+### Scan video: provato in simulazione, non inserito
+Idea: chi riprende gira attorno alla persona; per ogni livello del busto la circonferenza è π × la larghezza media su tutti gli angoli (formula di Cauchy). Prova con quattro corpi 3D di misure note (MakeHuman, CC0), il riconoscimento vero dell'app, braccia alte, camera tremolante e distanza variabile: 34 fotogrammi per giro, 8 giri per corpo. Le circonferenze vere vengono dalla mesh. Errore dopo aver tarato ogni corpo su un giro precedente:
+
+| | video, angolo noto | video, passo costante | due foto | quattro foto |
+|---|---|---|---|---|
+| Vita, errore tipico (95%) | 1,1 cm (2,8) | 2,2 (5,0) | 1,1 (3,5) | 1,7 (4,6) |
+| Petto | 1,5 (5,2) | 2,8 (6,6) | 2,4 (7,9) | 1,9 (5,8) |
+| Fianchi | 1,3 (3,4) | 1,5 (4,7) | 1,7 (4,5) | 1,4 (4,2) |
+
+Senza taratura il video sottostima di 2-5 cm, le due foto di 6-9 (misurato con la vecchia scala). "Angolo noto" suppone un angolo di ripresa con errore di 4°, simulato e non ancora ricavato da un telefono vero. Con le braccia lungo i fianchi il petto non si legge: errori fino a 41 cm. Le persone vere respirano, oscillano e portano abiti: qui l'errore sarà maggiore.
 
 ## La composizione
 Il grasso viene dalla RFM (vita e altezza), in media con la formula della Marina se è noto il collo. Il risultato è un intervallo di ±3,5-4 punti, un punto in più se la vita viene solo da foto mai tarate col metro. Il confronto tra due controlli usa la stessa formula e la stessa taratura; sotto 2 cm di vita o 0,5 kg di peso la differenza è "invariata". Cadenza (28 giorni, 42 in massa) e soglie sono regole di progetto.
@@ -65,10 +79,14 @@ La foto lascia un contorno di soli numeri (`shape`): larghezze e profondità a d
 - A mezzo busto la scala viene da testa e collo ed è approssimata: si usano le forme, i centimetri li dà il metro.
 - La pagina dice quanta parte del contorno è letta e quanta è stimata.
 - I livelli coperti da un braccio si interpolano da quelli vicini; testa, mani e piedi sono standard.
+- Ogni misura si può correggere (`adapt`): la correzione sposta la sua zona e sfuma in quelle vicine, il dorso e la vita restano fermi. Le circonferenze entrano nel diario come prese col metro; larghezze e profondità restano legate al controllo (`fix`). A corpo intero la vita col metro cambia la scala del resto al massimo del 2%; a mezzo busto dà la scala a tutta la foto, braccia comprese.
+- Braccio e avambraccio si completano insieme: se ne è letto uno solo l'altro lo segue in parte, senza gradini al gomito.
+- Torace e bacino non sono ellissi: a pari larghezza e profondità il metro segna circa il 5% in più (misurato sugli stessi corpi 3D).
+- `mesh.mjs` unisce le stesse sezioni in un modello 3D. Pieno = controllo scelto, guscio chiaro = confronto, in scala vera.
+- Grasso e massa magra si mostrano come intervallo.
 - La circonferenza della vita disegnata coincide sempre con quella mostrata, già tarata col metro.
 - Lo scheletro è la mediana di tutti i controlli: cambia ciò che sta sopra, non le ossa.
 - Caldo = cresciuto, verde acqua = ridotto, grigio = dentro l'errore (spalle e torace 1,5 cm, vita e fianchi 2, cosce 0,8, braccia e polpacci 0,6: soglie di progetto).
-- Il guscio di confronto può ingrandire le differenze reali fino a 4 volte, e la schermata dice di quanto. La figura piena e i numeri restano in scala vera.
 - Una larghezza che cresce non dice se è muscolo o grasso.
 
 ## I parametri e il cortisolo
@@ -81,6 +99,7 @@ L'app **non stima il cortisolo**: senza un esame non si può. Segue i fattori co
 ## Non ancora verificato
 - Uso reale in palestra: luce, inquadratura, persone sullo sfondo, durata della batteria.
 - Rapporto tra rallentamento misurato dalla camera e margine reale.
+- Scan guidato e modello 3D su un telefono reale; scan video su persone vere.
 - Precisione delle circonferenze da foto rispetto al metro, e del grasso stimato rispetto a una DXA.
 - Pesi e soglie del punteggio di freno al recupero.
 - Promemoria di pesate e body check su un telefono reale.

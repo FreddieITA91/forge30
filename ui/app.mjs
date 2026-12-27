@@ -21,6 +21,8 @@ import * as offline from './offline.mjs';
 import * as figureView from './figure-view.mjs';
 import * as markersView from './markers-view.mjs';
 import {incoming} from './cut30.mjs';
+import {fixed} from '../engine/figure.mjs';
+import {rescale} from '../engine/photo.mjs';
 import {decide} from '../engine/coach.mjs';
 
 export const app={state:empty(),prefs:{voice:true,gym:'A'},page:'oggi',ui:{},live:null,sync:{busy:false,error:null}};
@@ -77,7 +79,7 @@ export function render(){
  if(!plan()){createPlan();}
  if(app.ui.reveal&&plan().why){n.hidden=true;drawSheet(null);paint('reveal',reveal());return;}
  const b=brain();n.hidden=false;n.innerHTML=Object.entries(TABS).map(([k,[l,d]])=>'<button data-act="page" data-value="'+k+'"'+(app.page===k?' aria-current="page"':'')+'><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg></i>'+l+'</button>').join('');
- paint(app.page,VIEWS[app.page](b),app.page==='corpo'?()=>{bodyView.after();markersView.after();}:app.page==='progressi'?figureView.after:null);drawSheet(b);
+ paint(app.page,VIEWS[app.page](b),app.page==='corpo'?markersView.after:app.page==='progressi'?figureView.after:null);drawSheet(b);
 }
 /** Promemoria nativi nei giorni di allenamento, un'ora prima di quando la persona si allena di solito. */
 export function reminders(){
@@ -94,8 +96,8 @@ export function reminders(){
 /** Il coach decide e salva: profilo regolato più programma. fresh: come se fosse il primo (dopo l'importazione dello storico). */
 export function createPlan({keep=false,fresh=false}={}){
  const p=profile(),old=fresh?null:plan(),measures=rows('measures'),weight=measures.filter(m=>m.weight).sort((a,b)=>a.date.localeCompare(b.date)).at(-1)?.weight||p.weight;
- const photo=rows('photos').filter(x=>days(x.date,today())<=60).sort((a,b)=>a.date.localeCompare(b.date)).at(-1)?.m||null;
- const r=decide({...p,weight},{today:today(),sets:rows('sets'),sessions:rows('sessions'),measures,photo,comp:current({profile:{...p,weight},measures,photos:rows('photos'),today:today()}),previous:old,adj:old?.adj||null,strain:old?brain().markers.score:null,keep});
+ const photo=rows('photos').filter(x=>days(x.date,today())<=60).sort((a,b)=>a.date.localeCompare(b.date)).at(-1)||null;
+ const r=decide({...p,weight},{today:today(),sets:rows('sets'),sessions:rows('sessions'),measures,photo:photo&&fixed(photo),comp:current({profile:{...p,weight},measures,photos:rows('photos'),today:today()}),previous:old,adj:old?.adj||null,strain:old?brain().markers.score:null,keep});
  put('profile',{...p,...r.profile,id:'profile',start:p.start||today(),since:p.goal===r.profile.goal&&p.since?p.since:today()});put('plans',r.plan);return r;
 }
 /** Prima misura vera del corpo: il programma di partenza, costruito sui dati dichiarati, viene rifatto subito e non al ciclo dopo. */
@@ -109,7 +111,7 @@ export function calibrate(){
 }
 /** Su che cosa poggia il programma: misurato, dichiarato o soltanto stimato. */
 export function basis(b){const m=rows('measures'),n=new Set(rows('sessions').filter(s=>s.status==='conclusa').map(s=>s.date)).size,l=Object.values(profile().lifts||{}).filter(x=>x?.kg).length,src=b.comp?.source,ph=rows('photos').length;
- return [['Peso',...(m.filter(x=>x.weight).length>1?['misurato','dalle pesate in diario']:['dichiarato','dalle tue risposte'])],['Grasso e massa magra',src?'misurato':'stimato',src==='foto'?'dalle foto, margine di circa 4 punti':src?'dal metro, margine di circa 4 punti':'da peso, statura ed età: può sbagliare di molto'],['Proporzioni',ph?'misurato':'manca',ph?'dalle foto':'servono due foto'],['Forza',n?'misurato':l?'dichiarato':'manca',n?'da '+n+(n===1?' allenamento':' allenamenti')+' in diario':l?'dalle serie che hai indicato':'primi carichi prudenti, corretti dopo ogni serie'],['Giorni, attrezzi, salute','dichiarato','dalle tue risposte']].filter(([l])=>!b.strat.safety.noBody||!['Grasso e massa magra','Proporzioni'].includes(l)&&!(b.strat.hidden&&l==='Peso'));}
+ return [['Peso',...(m.filter(x=>x.weight).length>1?['misurato','dalle pesate in diario']:['dichiarato','dalle tue risposte'])],['Grasso e massa magra',src?'misurato':'stimato',src?(src==='foto'?'dalle foto':'dal metro')+': grasso tra '+it(b.comp.low,0)+' e '+it(b.comp.high,0)+'%':'da peso, statura ed età: può sbagliare di molto'],['Proporzioni',ph?'misurato':'manca',ph?'dalle foto':'servono due foto'],['Forza',n?'misurato':l?'dichiarato':'manca',n?'da '+n+(n===1?' allenamento':' allenamenti')+' in diario':l?'dalle serie che hai indicato':'primi carichi prudenti, corretti dopo ogni serie'],['Giorni, attrezzi, salute','dichiarato','dalle tue risposte']].filter(([l])=>!b.strat.safety.noBody||!['Grasso e massa magra','Proporzioni'].includes(l)&&!(b.strat.hidden&&l==='Peso'));}
 export const basisList=b=>'<ul class="lines basis">'+basis(b).map(([l,s,t])=>'<li><span>'+l+'<small>'+t+'</small></span><b data-s="'+s+'">'+s+'</b></li>').join('')+'</ul>';
 /** Correzioni automatiche: volume, scarico, nuovo ciclo, giorni, calorie. Ogni modifica viene spiegata, mai chiesta. */
 export function autoCoach(){
@@ -150,7 +152,7 @@ const forms={
   const o=rows('food').find(x=>x.date===today()),e=[...(o?o.entries||[{at:'Prima',kcal:o.kcal,protein:o.protein||0}]:[]),{at:new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}),kcal:k,protein:p||0}];put('food',{...o,id:o?.id||'food-'+today(),date:today(),full:false,...sum(e)});app.ui.clear=true;render();},
  cardio:f=>{const m=num(f.get('minutes'));if(!m||m<1||m>400)throw Error('Inserisci i minuti fatti.');put('cardio',{id:'cardio-'+Date.now(),date:today(),minutes:m});toast('Cardio registrato.');render();}
 };
-Object.assign(actions,live.actions,bodyView.actions,setup.actions,offline.actions);Object.assign(actions,markersView.actions,figureView.actions);Object.assign(forms,setup.forms,markersView.forms);
+Object.assign(actions,live.actions,bodyView.actions,setup.actions,offline.actions);Object.assign(actions,markersView.actions,figureView.actions);Object.assign(forms,setup.forms,markersView.forms,figureView.forms);
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;const f=actions[el.dataset.act];if(!f)return;try{await f(el.dataset.value,el);}catch(err){if(!(err instanceof Error)||err.constructor!==Error)console.error(err);toast(err.message);}});
 document.addEventListener('submit',async e=>{e.preventDefault();const f=forms[e.target.dataset.form];if(f)try{await f(new FormData(e.target),e.target);}catch(err){toast(err.message);}});
 document.addEventListener('input',e=>{const p=e.target.dataset.input;if(!p)return;setPath(p,e.target.type==='range'?Number(e.target.value):e.target.value);if(e.target.type==='range')e.target.style.setProperty('--p',(e.target.value-e.target.min)/(e.target.max-e.target.min)*100+'%');const o=e.target.parentElement.querySelector('output');if(o)o.textContent=it(e.target.value)+' h';});
@@ -164,6 +166,7 @@ globalThis.forgeBack=()=>{if(app.ui.sheet){actions['sheet-close']();return true;
  if(app.page!=='oggi'&&profile()){actions.page('oggi');return true;}return false;};
 (async()=>{
  try{const s=await db.get('state');if(s)app.state=mergeState(empty(),s);Object.assign(app.prefs,await db.get('prefs')||{});app.live=await db.get('live')||null;}catch(e){console.error(e);toast('Archivio locale non leggibile.');}
+ /* Le vecchie letture passano alla scala corretta, una volta sola. */for(const x of rows('photos'))if(x.v===2)put('photos',rescale(x));
  app.ui.day=today();if(!profile())app.ui.setup=setup.blank();else if(!profile().history&&!app.live)app.ui.setup=setup.fromProfile(profile());else autoCoach();render();if(app.live)live.resume();else if(!app.ui.setup)reminders();if(auto())syncNow(true).then(()=>{if(!app.live&&document.activeElement===document.body)render();});
  globalThis.forgeOpen=incoming;incoming();
  offline.check().then(()=>{if(!app.live&&!app.ui.setup)render();}).catch(()=>{});navigator.storage?.persist?.();if(!native&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
