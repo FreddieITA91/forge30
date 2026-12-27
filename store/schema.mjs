@@ -1,6 +1,6 @@
 // Raccolte dell'archivio. Ogni record ha id e updated_at; l'eliminazione è un segno (deleted), mai una cancellazione muta.
-export const COLLECTIONS=['profile','plans','sessions','sets','checkins','measures','photos','food','cardio','decisions','labs'];
-const MONTHLY=new Set(['sessions','sets','checkins','measures','photos','food','cardio','decisions']);
+export const COLLECTIONS=['profile','plans','sessions','sets','checkins','measures','photos','food','cardio','decisions','labs','scans'];
+const MONTHLY=new Set(['sessions','sets','checkins','measures','photos','food','cardio','decisions','scans']);
 export const empty=()=>Object.fromEntries(COLLECTIONS.map(c=>[c,[]]));
 export const fileFor=(c,r)=>MONTHLY.has(c)?'data/'+c+'/'+String(r.date||'0000-00').slice(0,7)+'.json':'data/'+c+'.json';
 const newer=(a,b)=>!a?b:!b?a:String(b.updated_at||'')>String(a.updated_at||'')?b:String(b.updated_at||'')<String(a.updated_at||'')?a:JSON.stringify(b)>JSON.stringify(a)?b:a;

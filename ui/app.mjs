@@ -16,6 +16,7 @@ import {defs} from './muscle-map.mjs';
 import * as pages from './pages.mjs';
 import * as live from './live.mjs';
 import * as bodyView from './body-view.mjs';
+import * as orbitView from './orbit-view.mjs';
 import * as setup from './setup.mjs';
 import * as offline from './offline.mjs';
 import * as figureView from './figure-view.mjs';
@@ -152,7 +153,7 @@ const forms={
   const o=rows('food').find(x=>x.date===today()),e=[...(o?o.entries||[{at:'Prima',kcal:o.kcal,protein:o.protein||0}]:[]),{at:new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}),kcal:k,protein:p||0}];put('food',{...o,id:o?.id||'food-'+today(),date:today(),full:false,...sum(e)});app.ui.clear=true;render();},
  cardio:f=>{const m=num(f.get('minutes'));if(!m||m<1||m>400)throw Error('Inserisci i minuti fatti.');put('cardio',{id:'cardio-'+Date.now(),date:today(),minutes:m});toast('Cardio registrato.');render();}
 };
-Object.assign(actions,live.actions,bodyView.actions,setup.actions,offline.actions);Object.assign(actions,markersView.actions,figureView.actions);Object.assign(forms,setup.forms,markersView.forms,figureView.forms);
+Object.assign(actions,live.actions,bodyView.actions,setup.actions,offline.actions);Object.assign(actions,markersView.actions,figureView.actions,orbitView.actions);Object.assign(forms,setup.forms,markersView.forms,figureView.forms,orbitView.forms);
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;const f=actions[el.dataset.act];if(!f)return;try{await f(el.dataset.value,el);}catch(err){if(!(err instanceof Error)||err.constructor!==Error)console.error(err);toast(err.message);}});
 document.addEventListener('submit',async e=>{e.preventDefault();const f=forms[e.target.dataset.form];if(f)try{await f(new FormData(e.target),e.target);}catch(err){toast(err.message);}});
 document.addEventListener('input',e=>{const p=e.target.dataset.input;if(!p)return;setPath(p,e.target.type==='range'?Number(e.target.value):e.target.value);if(e.target.type==='range')e.target.style.setProperty('--p',(e.target.value-e.target.min)/(e.target.max-e.target.min)*100+'%');const o=e.target.parentElement.querySelector('output');if(o)o.textContent=it(e.target.value)+' h';});

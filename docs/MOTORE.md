@@ -16,6 +16,7 @@ Funzioni pure in `engine/`, senza rete e senza AI: stessi dati, stessa decisione
 | `composition` | grasso e massa magra stimati, confronto tra due body check |
 | `figure` | contorno del corpo, livelli di misura e differenze tra due controlli |
 | `mesh` | modello 3D dalle stesse sezioni |
+| `orbit` | circonferenze dallo scan video, confronto col metro |
 | `agenda` | calendario, giorni di pesata, scadenza del body check |
 | `markers` | freni al recupero, esami di laboratorio |
 
@@ -54,16 +55,20 @@ La scala viene dalla distanza tra cima della testa e caviglie (94,5% dell'altezz
 
 Lo scan (`ui/scan.mjs`) mette le pose in fila: spiega, conta, scatta, legge e, se una foto non va, dice perché e riprova fino a tre volte. Con il telefono in mano le pose sono quattro, due di fronte cambiando mano e due di profilo; con il telefono appoggiato, o tenuto da un'altra persona, ne bastano tre.
 
-### Scan video: provato in simulazione, non inserito
-Idea: chi riprende gira attorno alla persona; per ogni livello del busto la circonferenza è π × la larghezza media su tutti gli angoli (formula di Cauchy). Prova con quattro corpi 3D di misure note (MakeHuman, CC0), il riconoscimento vero dell'app, braccia alte, camera tremolante e distanza variabile: 34 fotogrammi per giro, 8 giri per corpo. Le circonferenze vere vengono dalla mesh. Errore dopo aver tarato ogni corpo su un giro precedente:
+### Scan video, sperimentale
+Chi riprende gira attorno alla persona (`ui/orbit-view.mjs`, `engine/orbit.mjs`). A ogni quota del busto la circonferenza è π × la larghezza media su tutti gli angoli (formula di Cauchy). L'angolo viene dal sensore di rotazione del telefono, un fotogramma ogni 8°; senza sensore lo scan non parte. La scala usa la distanza tra spalle e caviglie, perché le braccia alte coprono a volte la testa. Il giro si scarta se manca un pezzo di oltre 30° o se si leggono meno di 24 fotogrammi; se i due mezzi giri differiscono di oltre il 6% la pagina lo dice (soglie di progetto).
 
-| | video, angolo noto | video, passo costante | due foto | quattro foto |
-|---|---|---|---|---|
-| Vita, errore tipico (95%) | 1,1 cm (2,8) | 2,2 (5,0) | 1,1 (3,5) | 1,7 (4,6) |
-| Petto | 1,5 (5,2) | 2,8 (6,6) | 2,4 (7,9) | 1,9 (5,8) |
-| Fianchi | 1,3 (3,4) | 1,5 (4,7) | 1,7 (4,5) | 1,4 (4,2) |
+I valori restano nella raccolta `scans` e **non entrano** in grasso stimato, calorie o programma. L'app chiede il metro prima di mostrare il risultato, tara ogni scan solo con i confronti degli altri e, dopo tre confronti, dice quanto sbaglia su quella persona. Nessuna immagine viene salvata.
 
-Senza taratura il video sottostima di 2-5 cm, le due foto di 6-9 (misurato con la vecchia scala). "Angolo noto" suppone un angolo di ripresa con errore di 4°, simulato e non ancora ricavato da un telefono vero. Con le braccia lungo i fianchi il petto non si legge: errori fino a 41 cm. Le persone vere respirano, oscillano e portano abiti: qui l'errore sarà maggiore.
+Prova in simulazione: quattro corpi 3D di misure note (MakeHuman, CC0), sei giri ciascuno, riconoscimento vero dell'app, braccia alte a V, camera tremolante a 2,35-3 metri, sensore con errore casuale di 1,5° più deriva. Errore dopo aver tarato ogni corpo su un altro giro; due e quattro foto sono fotogrammi degli stessi giri:
+
+| Errore tipico (95%), cm | video | due foto | quattro foto |
+|---|---|---|---|
+| Vita | 0,5 (1,4) | 2,3 (6,6) | 1,5 (4,2) |
+| Torace | 1,0 (3,4) | 2,3 (9,0) | 1,2 (4,6) |
+| Fianchi | 1,0 (2,5) | 2,9 (9,4) | 1,8 (4,5) |
+
+Prima della taratura il video segna in media 2 cm in più su vita e torace. Le foto del body check sono scattate da fermi e con pose curate, quindi in pratica fanno meglio di così. Le persone vere respirano, oscillano e portano abiti: l'errore reale non è noto, ed è ciò che il confronto col metro serve a misurare.
 
 ## La composizione
 Il grasso viene dalla RFM (vita e altezza), in media con la formula della Marina se è noto il collo. Il risultato è un intervallo di ±3,5-4 punti, un punto in più se la vita viene solo da foto mai tarate col metro. Il confronto tra due controlli usa la stessa formula e la stessa taratura; sotto 2 cm di vita o 0,5 kg di peso la differenza è "invariata". Cadenza (28 giorni, 42 in massa) e soglie sono regole di progetto.
@@ -99,7 +104,7 @@ L'app **non stima il cortisolo**: senza un esame non si può. Segue i fattori co
 ## Non ancora verificato
 - Uso reale in palestra: luce, inquadratura, persone sullo sfondo, durata della batteria.
 - Rapporto tra rallentamento misurato dalla camera e margine reale.
-- Scan guidato e modello 3D su un telefono reale; scan video su persone vere.
+- Scan guidato, scan video e modello 3D su un telefono reale; precisione dello scan video su persone vere.
 - Precisione delle circonferenze da foto rispetto al metro, e del grasso stimato rispetto a una DXA.
 - Pesi e soglie del punteggio di freno al recupero.
 - Promemoria di pesate e body check su un telefono reale.

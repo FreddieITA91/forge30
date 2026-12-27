@@ -6,6 +6,7 @@ import android.content.*;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Insets;
+import android.hardware.*;
 import android.net.Uri;
 import android.os.*;
 import android.provider.MediaStore;
@@ -27,6 +28,12 @@ public class MainActivity extends Activity {
   private boolean ttsReady = false;
   private PermissionRequest camera;
   private ValueCallback<Uri[]> files;
+  private volatile double heading = Double.NaN; // direzione della camera dietro, in gradi antiorari: serve allo scan video
+  private final SensorEventListener turn = new SensorEventListener() {
+    private final float[] r = new float[9];
+    @Override public void onSensorChanged(SensorEvent e) { SensorManager.getRotationMatrixFromVector(r, e.values); heading = Math.toDegrees(Math.atan2(r[2], -r[5])); }
+    @Override public void onAccuracyChanged(Sensor s, int a) { }
+  };
   private volatile byte[] shared; // file ricevuto dal menu Condividi, letto una volta sola dall'interfaccia
 
   @Override protected void onCreate(Bundle state) {
@@ -172,7 +179,14 @@ public class MainActivity extends Activity {
   }
 
   @Override protected void onResume() { super.onResume(); visible = true; web.onResume(); }
-  @Override protected void onPause() { visible = false; super.onPause(); }
+  @Override protected void onPause() { visible = false; compass(false); super.onPause(); }
+  private void compass(boolean on) {
+    SensorManager m = getSystemService(SensorManager.class);
+    m.unregisterListener(turn);
+    heading = Double.NaN;
+    Sensor s = on ? m.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR) : null;
+    if (s != null) m.registerListener(turn, s, SensorManager.SENSOR_DELAY_GAME);
+  }
   @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); }
   @Override protected void onDestroy() { if (tts != null) tts.shutdown(); web.destroy(); super.onDestroy(); }
 
@@ -195,6 +209,8 @@ public class MainActivity extends Activity {
     @JavascriptInterface public void awake(boolean on) {
       runOnUiThread(() -> { if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); });
     }
+    @JavascriptInterface public void compass(boolean on) { runOnUiThread(() -> MainActivity.this.compass(on)); }
+    @JavascriptInterface public double heading() { return heading; }
     @JavascriptInterface public void askNotifications() {
       if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
         runOnUiThread(() -> requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 3));

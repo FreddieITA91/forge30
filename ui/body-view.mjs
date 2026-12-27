@@ -6,13 +6,14 @@ import {analyseSilhouette,combine,photoFactor,photoConflict,compare,suggestions,
 import {mergeShapes,joinShapes} from '../engine/figure.mjs';
 import {photoPose,prepare} from '../vision/pose.mjs';
 import * as scan from './scan.mjs';
+import * as orbitView from './orbit-view.mjs';
 import {next,when} from './calendar.mjs';
 import {median,num} from '../engine/util.mjs';
 import {h,it,signed,dayName,lineChart,icon} from './kit.mjs';
 let job=null; // {f1,f2: di fronte; s1,s2: profili} → {blob,preview,result}
 const urls=[];
 /** Tasto indietro: prima la camera, poi l'analisi in corso. */
-export const back=()=>{if(scan.active()){scan.close();return true;}if(job){job=null;render();return true;}return false;};
+export const back=()=>{if(orbitView.active()){orbitView.close();return true;}if(scan.active()){scan.close();return true;}if(job){job=null;render();return true;}return false;};
 /** Camera aperta o body check in corso: niente schede in cima. */
 export const busy=()=>!!job;
 export function view(b){
@@ -21,7 +22,7 @@ export function view(b){
  return '<header class="top"><p>Andamento</p><h1>'+h(A.title)+'</h1></header><p class="lead">'+h(A.text)+(A.status==='dati'?' Finora '+(A.weight.samples===1?'una pesata':A.weight.samples+' pesate in '+A.weight.span+' giorni')+'.':'')+'</p>'+
  '<dl class="figures"><div><dt>Peso a settimana</dt><dd>'+(A.weight.pct==null?'–':signed(A.weight.pct,2)+'%')+'</dd></div><div><dt>Vita a settimana</dt><dd>'+(A.waist.perWeek==null?'–':signed(A.waist.perWeek)+' cm')+'</dd></div><div><dt>Forza, 6 settimane</dt><dd>'+(A.strength==null?'–':signed(A.strength)+'%')+'</dd></div></dl>'+
  (A.locked?'<p class="quiet">Ho corretto le calorie il '+dayName(A.lastChange,{day:'numeric',month:'long'})+'. Servono due settimane per vederne l’effetto.</p>':'')+
- (job?'':compCard(b))+checkBlock(b,last,prev)+
+ (job?'':compCard(b))+checkBlock(b,last,prev)+(job?'':orbitView.card())+
  '<section class="block"><h2>Peso</h2>'+lineChart(w,{unit:'kg',label:'Peso',trend:A.weight.ready?A.weight:null})+weighIns(m)+'</section><section class="block"><h2>Vita</h2>'+lineChart(v,{unit:'cm',label:'Vita',trend:A.waist.ready?A.waist:null})+'</section>'+
  '<section class="block"><h2>Aggiungi misure</h2><form data-form="measure" class="grid">'+[['weight','Peso','kg'],['waist','Vita','cm'],['hips','Fianchi','cm'],['neck','Collo','cm'],['chest','Torace','cm'],['arm','Braccio','cm'],['thigh','Coscia','cm'],['calf','Polpaccio','cm']].map(([k,l,u])=>'<label>'+l+'<span class="unit"><input name="'+k+'" inputmode="decimal" autocomplete="off"><i>'+u+'</i></span></label>').join('')+'<button class="btn">Salva</button></form>'+(m.some(x=>x.neck)?'':'<p class="quiet">Con il collo'+(b.p.sex==='f'?' e i fianchi':'')+' la stima del grasso diventa più precisa: basta misurarlo una volta.</p>')+'</section>';
 }

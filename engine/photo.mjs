@@ -8,7 +8,7 @@ export const U=Array.from({length:19},(_,i)=>round(.12+i*.06,2));
 /** Quota di spalle e anche, dalla cima della testa: serve solo per dare la scala a una foto a mezzo busto. */
 const HALF={sh:.183,hp:.478};
 /** Quota delle caviglie riconosciute, dalla cima della testa. */
-const ANKLE=.945;
+export const ANKLE=.945;
 /** Un punto isolato che salta di 3 cm rispetto ai vicini non è il corpo: è il telefono, una mano o lo sfondo. */
 const steady=(a,k=3)=>a.map((v,i)=>{if(v===null)return null;const n=a.slice(Math.max(0,i-2),i+3).filter(x=>x!==null);return Math.abs(v-median(n))>k?null:v;});
 /** Inclinazione del corpo nella foto, in gradi: tenendo il telefono in mano la foto viene quasi sempre storta. */
